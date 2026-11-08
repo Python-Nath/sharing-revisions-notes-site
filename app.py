@@ -28,6 +28,7 @@ from legal.routes import legal_bp
 from moderator.routes import moderator_bp
 from owner.routes import owner_bp
 from users.routes import users_bp
+from contact.routes import contact_bp
 from utils.files import remember_download, resolve_download, store_upload
 from utils.http import error_response, redirect_to_login, wants_html
 
@@ -255,6 +256,7 @@ def create_app():
     app.register_blueprint(owner_bp)
     app.register_blueprint(fiches_bp)
     app.register_blueprint(legal_bp)
+    app.register_blueprint(contact_bp)
     return app
 
 
