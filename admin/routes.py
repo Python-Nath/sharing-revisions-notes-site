@@ -5,10 +5,15 @@ et le ban. La page des comptes et le changement de rôle complètent cette page,
 qui était prévue mais pas encore branchée.
 """
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, url_for
 from flask_jwt_extended import jwt_required
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import generate_password_hash
 
-from utils.access import require_roles, require_user, set_ban, set_role
+from auth.routes import login_succeeded
+from database.model import Presence, User, db
+
+from utils.access import can_moderate, require_roles, require_user, set_ban, set_role
 from utils.dir import find_metadata_path
 from utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from utils.http import error_response
@@ -153,3 +158,59 @@ def change_role(user_id):
     if not isinstance(data, dict):
         return jsonify({"error": "Un objet JSON est requis"}), 400
     return set_role(user, user_id, data.get("role"))
+
+
+@admin_bp.route("/comptes/creer", methods=["GET", "POST"])
+@admin_bp.route("/comptes/<user_id>/modifier", methods=["GET", "POST"])
+@jwt_required()
+def compte_formulaire(user_id=None):
+    """Crée un compte ou met à jour son identité et son mot de passe provisoire."""
+    actor, error = _admin_only()
+    if error:
+        return error
+
+    account = None
+    if user_id is not None:
+        account = db.session.get(User, user_id)
+        if account is None:
+            return error_response("Compte introuvable", 404)
+        if not can_moderate(actor, account):
+            return error_response("Action non autorisée sur ce compte", 403)
+
+    if request.method == "GET":
+        return render_template("compte_formulaire.html", compte=account, proprietaire=actor.role == "owner")
+
+    name = request.form.get("name", "").strip()
+    surname = request.form.get("surname", "").strip()
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    if not (0 < len(name) <= 100 and 0 < len(surname) <= 100 and 0 < len(username) <= 80):
+        return jsonify(error="Renseigne le prénom, le nom et un identifiant valide."), 400
+    if (account is None or password) and (not 10 <= len(password) <= 200 or password.casefold() == username.casefold()):
+        return jsonify(error="Choisis un mot de passe provisoire de 10 à 200 caractères, différent de l’identifiant."), 400
+
+    if account is None:
+        role = request.form.get("role", "user")
+        roles = ("user", "moderator", "admin") if actor.role == "owner" else ("user", "moderator")
+        if role not in roles:
+            return jsonify(error="Rôle non autorisé."), 403
+        account = User(role=role)
+        db.session.add(account)
+
+    identity_changed = account.id is not None and account.username != username
+    if identity_changed or (account.id is not None and password):
+        Presence.query.filter_by(user_id=account.id).update({Presence.revoked: True})
+    account.name = name
+    account.surname = surname
+    account.username = username
+    if password:
+        account.password = generate_password_hash(password)
+        account.must_change_password = True
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(error="Cet identifiant est déjà utilisé."), 409
+    if password:
+        login_succeeded(username)
+    return jsonify(message="Compte enregistré.", redirect=url_for("admin.comptes_page"))

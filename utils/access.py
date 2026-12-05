@@ -213,6 +213,9 @@ def set_role(actor, target_id, new_role):
     if actor.id == target.id:
         return jsonify({"error": "Tu ne peux pas modifier ton propre rôle"}), 403
 
+    if actor.role != "owner" and (target.role == "admin" or new_role == "admin"):
+        return jsonify({"error": "Seul le propriétaire gère les comptes administrateurs"}), 403
+
     # On garde toujours au moins un administrateur, sinon plus personne ne gère le site.
     if target.role == "admin" and new_role != "admin":
         other_admins = User.query.filter(User.role == "admin", User.id != target.id).count()

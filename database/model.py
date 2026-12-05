@@ -107,3 +107,23 @@ class Comment(db.Model):
     corrected = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False)
     updated_at = db.Column(db.DateTime, nullable=False)
+
+
+class Developer(db.Model):
+    """Accès à l'espace développeur, attribué par le propriétaire."""
+
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
+    github_login = db.Column(db.String(39), nullable=False, unique=True)
+
+
+class IssueReport(db.Model):
+    """Signalement privé avec une capture facultative."""
+
+    id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
+    author_id = db.Column(db.String(36), nullable=False)
+    title = db.Column(db.String(100), nullable=False)
+    message = db.Column(db.String(4000), nullable=False)
+    priority = db.Column(db.Integer, db.CheckConstraint("priority BETWEEN 1 AND 5"), nullable=False)
+    image = db.Column(db.LargeBinary)
+    image_type = db.Column(db.String(20))
+    created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())

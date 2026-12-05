@@ -162,7 +162,7 @@ def create_app():
             "default-src 'self'; img-src 'self' data:; style-src 'self'; "
             "script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
-        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches")):
+        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches", "/contact")):
             response.headers["Cache-Control"] = "no-store"
         return response
 

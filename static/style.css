@@ -566,3 +566,8 @@ main > .onglet { animation-delay: 0s; }
     scroll-behavior: auto !important;
   }
 }
+
+.texte-signalement {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -728,6 +728,12 @@ function remplirNavigation() {
         motDePasse.href = "/auth/mot-de-passe";
         motDePasse.textContent = "Mot de passe";
         panneauCompte.append(espace, motDePasse);
+        if (compte.developpeur) {
+          const signalements = document.createElement("a");
+          signalements.href = "/contact/signalements";
+          signalements.textContent = "Signalements";
+          panneauCompte.append(signalements);
+        }
       }
       const sortie = document.createElement("a");
       sortie.href = "/auth/logout-page";
@@ -771,4 +777,26 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!flash) return;
   sessionStorage.removeItem("flash");
   afficherStatut("statut", flash, "ok");
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("form[data-api-form]").forEach(function (formulaire) {
+    formulaire.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const boutons = formulaire.querySelectorAll('button[type="submit"]');
+      const corps = new FormData(formulaire);
+      if (event.submitter && event.submitter.name) {
+        corps.set(event.submitter.name, event.submitter.value);
+      }
+      boutons.forEach(function (bouton) { bouton.disabled = true; });
+      const reponse = await api(formulaire.action, { method: "POST", body: corps });
+      boutons.forEach(function (bouton) { bouton.disabled = false; });
+      if (reponse.ok && reponse.data.redirect) {
+        window.location.assign(reponse.data.redirect);
+        return;
+      }
+      if (reponse.ok) formulaire.reset();
+      messageLocal(formulaire, reponse.data.message || reponse.data.error || "Action impossible.", reponse.ok ? "ok" : "erreur");
+    });
+  });
 });

@@ -280,3 +280,43 @@ preciser("static/style.css", ":root", [["--encre","Couleur du texte principal, #
 preciser("static/style.css", "body", [["margin","0, pour coller le bandeau au bord."],["background","Dégradé vert très léger en haut à gauche, puis --papier."],["font-family","Segoe UI, Helvetica Neue, sans-serif."],["line-height","1.5."]], ["La règle body fixe chacune de ces propriétés dans static/style.css.","margin : 0, pour coller le bandeau au bord.","background : Dégradé vert très léger en haut à gauche, puis --papier.","font-family : Segoe UI, Helvetica Neue, sans-serif.","line-height : 1.5."]);
 preciser("static/style.css", ".bouton", [["background","--foret."],["color","blanc."],["border-radius","999px, forme de pilule."],["padding","0.6rem 1rem."]], ["La règle .bouton fixe chacune de ces propriétés dans static/style.css.","background : --foret.","color : blanc.","border-radius : 999px, forme de pilule.","padding : 0.6rem 1rem."]);
 preciser("static/style.css", ".etoile", [["aria-pressed=true","Fond #f4e4b3, texte #6a4b00, bord #c4a15a. L'étoile est posée."]], ["La règle .etoile fixe chacune de ces propriétés dans static/style.css.","aria-pressed=true : Fond #f4e4b3, texte #6a4b00, bord #c4a15a. L'étoile est posée."]);
+
+preciser("admin/routes.py", "compte_formulaire", [
+  ["user_id", "Compte à modifier, ou absent pour une création."],
+  ["account", "Compte enregistré après contrôle du rôle de la personne connectée."],
+  ["password", "Mot de passe provisoire facultatif en modification, conservé uniquement sous forme de hash."]
+], [
+  "Vérifier la session, les droits sur la cible et l’identité saisie.",
+  "Révoquer les sessions suivies si l’identifiant ou le mot de passe change.",
+  "Enregistrer le compte, ou signaler un identifiant déjà utilisé."
+]);
+
+preciser("contact/routes.py", "submit_contact", [
+  ["priority", "Entier de 1 à 5."],
+  ["report", "Signalement et capture facultative stockés dans SQLite."],
+  ["raw", "Données de l’image, limitées à 5 Mo et vérifiées par Pillow."]
+], [
+  "Contrôler la session et les champs du formulaire.",
+  "Vérifier la taille, les dimensions et le format de la capture si elle est fournie.",
+  "Enregistrer le signalement dans la liste privée."
+]);
+
+preciser("owner/routes.py", "developers_page", [
+  ["active_count", "Nombre de développeurs désignés dont le compte est actif."],
+  ["developer", "Association entre l’identifiant du compte et son identifiant GitHub."],
+  ["action", "Attribuer ou retirer l’accès au site, ou appliquer la règle GitHub."]
+], [
+  "Contrôler le rôle propriétaire.",
+  "Enregistrer l’attribution ou le retrait demandé.",
+  "Sur demande de synchronisation, appliquer le seuil calculé avec l’effectif actif."
+]);
+
+preciser("utils/github_reviews.py", "sync_review_rules", [
+  ["developer_count", "Effectif actif utilisé pour calculer le nombre d’approbations."],
+  ["policy", "Protection de main comprenant la pull request et le seuil d’approbations."],
+  ["existing_id", "Identifiant de la règle à mettre à jour si elle est déjà présente."]
+], [
+  "Lire le jeton réservé au service et chercher le ruleset.",
+  "Créer la protection ou mettre à jour son seuil.",
+  "Renvoyer le refus GitHub si l’opération échoue."
+]);

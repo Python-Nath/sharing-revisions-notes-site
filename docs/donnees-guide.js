@@ -81,3 +81,15 @@ ajouter(
   "Chaque langage a une couleur, dans le menu et sur la fiche.",
   "Gris encre : la présentation, pour comprendre avant de lire le code.\nBleu : Python, le serveur, les droits, les fichiers.\nAmbre : JavaScript, ce que le navigateur affiche et envoie.\nVert : HTML, la structure des pages.\nViolet : CSS du site, le fichier static/style.css, les couleurs et la mise en page des élèves.\nCuivre : le dossier documentation. Son HTML, son JavaScript et son CSS, documentation/style.css, ne sont pas ceux du site.\n\nLe site des élèves utilise d'autres teintes : papier #f4efe4, encre #1c2430, forêt #1d6b4f, danger #8d2f2f, focus #b86b12. Elles sont décrites dans la pastille CSS du site."
 );
+
+ajouter("guide", "Gestion du site", "parcours", "Créer ou modifier un compte", "Administration → Comptes",
+  "Crée un compte, corrige son identité ou lui donne un nouveau mot de passe provisoire.",
+  "Ouvre Créer un compte et renseigne les champs. Pour un compte existant, utilise Modifier le compte. Un mot de passe provisoire doit être changé à la connexion suivante. Les administrateurs gèrent les élèves et les modérateurs. Le propriétaire gère aussi les administrateurs.");
+
+ajouter("guide", "Gestion du site", "parcours", "Signaler un problème", "Navigation → Signaler un problème",
+  "Envoie un titre, du texte, une priorité de 1 à 5 et une capture facultative.",
+  "Connecte-toi puis décris le problème. Une capture PNG, JPEG ou WebP de 5 Mo maximum peut accompagner le message. Le propriétaire et les développeurs désignés retrouvent les messages dans Signalements.");
+
+ajouter("guide", "Gestion du site", "parcours", "Collaborer sur le code", "Audit du site → Gérer les développeurs",
+  "Le propriétaire désigne les développeurs et peut synchroniser la règle de révision GitHub.",
+  "Associe les comptes du site à leurs identifiants GitHub. Donne-leur l’accès en écriture dans les paramètres du dépôt et utilise une branche par changement. Ouvre une pull request vers main. Applique la règle après une modification de l’effectif : 0 approbation avec 0 ou 1 développeur, 1 avec 2 et 2 avec 3 ou plus. Les approbations obsolètes sont écartées lors d’une nouvelle modification.");

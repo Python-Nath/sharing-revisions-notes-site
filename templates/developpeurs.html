@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre %}Développeurs{% endblock %}
+{% block contenu %}
+  <section class="panneau">
+    <h1>Développeurs</h1>
+    <p>Associe un compte du site à son identifiant GitHub pour lui ouvrir les signalements.</p>
+    <form method="post" class="formulaire" data-api-form>
+      <label class="champ">Compte du site
+        <select name="user_id" required>
+          {% for compte in comptes %}
+            <option value="{{ compte.id }}">{{ compte.username }}{% if compte.id in developpeurs %} ({{ developpeurs[compte.id] }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="champ">Identifiant GitHub <input name="github_login" maxlength="39"></label>
+      <button class="bouton" type="submit" name="action" value="attribuer">Attribuer l’accès</button>
+      <button class="bouton bouton-secondaire" type="submit" name="action" value="retirer">Retirer l’accès</button>
+      <p class="statut" role="status"></p>
+    </form>
+  </section>
+  <section class="panneau">
+    <h2>Validation sur GitHub</h2>
+    <p>Nombre d’approbations à exiger sur main avec l’équipe active : {{ validations }}.</p>
+    <p>Gère les accès GitHub dans <a href="https://github.com/{{ repository }}/settings/access">les paramètres du dépôt</a>. Ensuite, applique la règle pour protéger la branche main.</p>
+    <form method="post" data-api-form>
+      <button class="bouton" type="submit" name="action" value="synchroniser">Appliquer la règle GitHub</button>
+      <p class="statut" role="status"></p>
+    </form>
+  </section>
+{% endblock %}

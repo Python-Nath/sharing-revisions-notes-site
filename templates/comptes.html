@@ -5,6 +5,7 @@
     <h1>{{ titre }}</h1>
     <p>Les actions impossibles pour ton rôle ne sont pas proposées. Le serveur les refuse aussi.</p>
     <p><a class="bouton bouton-secondaire" href="{{ prefix }}/dashboard">Retour aux fiches</a></p>
+    {% if peut_roles %}<p><a class="bouton" href="{{ url_for('admin.compte_formulaire') }}">Créer un compte</a></p>{% endif %}
   </section>
   <section class="panneau">
     <h2>Rechercher un compte</h2>
@@ -47,7 +48,7 @@
       <tbody id="corps-comptes"></tbody>
     </table>
   </div>
-  <div id="comptes-config" data-prefix="{{ prefix }}" data-roles="{{ '1' if peut_roles else '0' }}" data-moi="{{ profil.id }}" hidden></div>
+  <div id="comptes-config" data-prefix="{{ prefix }}" data-roles="{{ '1' if peut_roles else '0' }}" data-moi="{{ profil.id }}" data-owner="{{ '1' if profil.role == 'owner' else '0' }}" hidden></div>
   <script id="comptes-data" type="application/json">{{ comptes|tojson }}</script>
 {% endblock %}
 {% block scripts %}

@@ -19,7 +19,7 @@ from flask_jwt_extended import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.model import User, db
+from database.model import Developer, User, db
 from utils.access import destination_sure, home_for_role, require_user
 from utils.http import safe_next_url
 from utils.presence import fermer_presence, ouvrir_presence
@@ -160,7 +160,9 @@ def me():
     user, error = require_user()
     if error:
         return error
-    return jsonify(public_profile(user)), 200
+    profile = public_profile(user)
+    profile["developpeur"] = user.role == "owner" or db.session.get(Developer, user.id) is not None
+    return jsonify(profile), 200
 
 
 @auth_bp.route("/login-page", methods=["GET"])

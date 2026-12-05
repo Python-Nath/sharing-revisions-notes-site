@@ -839,3 +839,19 @@ ajouter("python", "legal/routes.py", "fonction", "licences", "licences()",
 ajouter("python", "tests/test_flows.py", "fonction", "verifier_mot_de_passe", "verifier_mot_de_passe()",
   "Vérifie le blocage de la première connexion et le changement libre.",
   "Un compte obligé ne lit pas les fiches avant d'avoir choisi un mot de passe. Un mot trop court, différent de sa confirmation, ou avec un ancien faux est refusé. Ensuite il peut le changer encore, puis se reconnecter avec le dernier.");
+
+ajouter("python", "admin/routes.py", "fonction", "compte_formulaire", "compte_formulaire(user_id=None)",
+  "Affiche ou enregistre le formulaire d’administration d’un compte.",
+  "Vérifie le rôle et la cible, valide l’identité et le mot de passe provisoire, révoque les sessions suivies si l’identifiant ou le mot de passe change, puis enregistre le compte.");
+
+ajouter("python", "contact/routes.py", "fonction", "submit_contact", "submit_contact()",
+  "Stocke un signalement privé et sa capture.",
+  "Contrôle la session et le CSRF, valide la priorité, le titre et le texte, vérifie le contenu de l’image, puis écrit le signalement dans SQLite.");
+
+ajouter("python", "owner/routes.py", "fonction", "developers_page", "developers_page()",
+  "Gère l’association entre comptes du site et identifiants GitHub.",
+  "Vérifie le rôle propriétaire. Affiche l’effectif actif et son seuil, enregistre les attributions ou la suppression, ou synchronise le ruleset GitHub sur demande.");
+
+ajouter("python", "utils/github_reviews.py", "fonction", "sync_review_rules", "sync_review_rules(developer_count)",
+  "Applique le seuil de révision sur main via l’API GitHub.",
+  "Lit le jeton du service, recherche le ruleset par son nom, puis crée ou met à jour la règle de pull request. Le seuil vaut 0, 1 ou 2 selon l’effectif actif.");

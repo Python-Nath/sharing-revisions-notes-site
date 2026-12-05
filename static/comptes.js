@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const config = document.getElementById("comptes-config");
   const prefixe = config.dataset.prefix;
   const peutRoles = config.dataset.roles === "1";
+  const proprietaire = config.dataset.owner === "1";
   const moi = config.dataset.moi;
   const comptes = lireJson("comptes-data") || [];
   const corps = document.getElementById("corps-comptes");
@@ -33,14 +34,20 @@ document.addEventListener("DOMContentLoaded", function () {
       actions.textContent = "C'est toi";
     } else if (compte.role === "owner") {
       actions.textContent = "Propriétaire";
-    } else if (peutRoles || compte.role === "user") {
+    } else if ((peutRoles && (proprietaire || compte.role !== "admin")) || compte.role === "user") {
       if (peutRoles) {
+        const modifier = document.createElement("a");
+        modifier.href = prefixe + "/comptes/" + encodeURIComponent(compte.id) + "/modifier";
+        modifier.textContent = "Modifier le compte";
+        actions.append(modifier);
         const select = document.createElement("select");
         [
           ["user", "Élève"],
           ["moderator", "Modérateur"],
           ["admin", "Administrateur"]
-        ].forEach(function (paire) {
+        ].filter(function (paire) {
+          return proprietaire || paire[0] !== "admin";
+        }).forEach(function (paire) {
           const option = document.createElement("option");
           option.value = paire[0];
           option.textContent = paire[1];
@@ -70,9 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
         barre.append(select, enregistrer);
         actions.append(barre);
       }
-      if (peutRoles && compte.role === "admin") {
-        /* Un administrateur ne suspend pas un autre administrateur. */
-      } else {
+      {
         const suspendre = document.createElement("button");
         suspendre.type = "button";
         suspendre.className = "bouton bouton-danger";

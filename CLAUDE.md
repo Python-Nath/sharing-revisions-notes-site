@@ -12,7 +12,7 @@ Guidance for working in this repository. The product UI and the folder `document
 - **Server install**: `sh init-server.sh` option 1 writes commented env vars to `/etc/sharing-revisions-notes-site.env` and enables the unit `sharing-revisions-notes-site`.
 - **Clean**: `sh clean.sh` removes files under `matiere/` and `uploads/` except `.gitkeep`.
 
-There is no public signup.
+There is no public signup. Administrators can create and edit student and moderator accounts from /admin/comptes-page. The owner can also manage administrators. Resetting a password revokes tracked sessions and requires a new password at the next login.
 
 ## Architecture
 
@@ -32,8 +32,9 @@ Templates for auth live next to that blueprint (`template_folder="."`). The othe
 - `users_bp` `/users` : own uploads and downloads, edit, delete, personal audit.
 - `moderator_bp` `/moderator` : edit or delete any sheet, ban a student, search accounts.
 - `admin_bp` `/admin` : same moderation, plus role changes. Owner can open these pages too.
-- `owner_bp` `/owner` : site audit and suspension. Admins do not see it and are blocked while the site is suspended.
+- `owner_bp` `/owner` : site audit, suspension, developer assignments and GitHub ruleset synchronization. Admins do not see it and are blocked while the site is suspended.
 - `fiches_bp` `/fiches` : toggle a star, list and post comments, claim, validate, remove.
+- `contact_bp` `/contact` : authenticated reports with optional validated images. The owner and assigned developers read the private report list and attachments.
 
 `app.py` also serves `/accueil`, `POST /upload/...` and `GET /download/...`.
 
@@ -101,7 +102,11 @@ While the flag is true, `forcer_mot_de_passe()` allows only password change, log
 - `wants_html()` is false for `/info`, `/upload` and `/download`, and for non-GET. Those errors stay JSON.
 - Site suspension is `instance/site_status.json` or `SITE_STATUS_PATH`. Owner still passes. Login stays available so the owner can return.
 
-### Environment
+### Developer access
+
+Developer membership is stored separately from account roles. Only the owner assigns it and maps a site account to a GitHub login. The owner maintains GitHub collaborator access separately. The owner can apply the main ruleset using a repository-scoped `GITHUB_REPOSITORY_ADMIN_TOKEN`. Active team sizes of 0–1, 2 and 3 or more require 0, 1 and 2 approving reviews respectively.
+
+## Environment
 
 Read at startup. Documented and written by `init-server.sh` option 1:
 

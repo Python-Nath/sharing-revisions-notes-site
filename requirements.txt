@@ -1,6 +1,7 @@
 # Application web, session par cookie, comptes SQLite, serveur de production.
-flask
+flask>=3.1
 flask-jwt-extended
 flask-sqlalchemy
 gunicorn
 requests
+pillow

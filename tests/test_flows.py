@@ -20,7 +20,7 @@ os.chdir(_RACINE)
 _BASE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 _ETAT = tempfile.NamedTemporaryFile(suffix=".json", delete=False)
 os.environ["DATABASE_URI"] = "sqlite:///" + _BASE.name
-os.environ["JWT_SECRET_KEY"] = "cle-de-test-uniquement"
+os.environ["JWT_SECRET_KEY"] = "cle-de-test-uniquement-pour-ce-projet"
 os.environ["LOGIN_MAX_ATTEMPTS"] = "30"
 os.environ["SITE_STATUS_PATH"] = _ETAT.name
 
@@ -775,9 +775,75 @@ def scenario():
     _ATTEMPTS.clear()
 
 
+def verifier_comptes_et_signalements():
+    """Vérifie les formulaires, la révocation de session et la visibilité des captures."""
+    from unittest.mock import patch
+
+    from PIL import Image
+
+    from database.model import IssueReport
+    from utils.github_reviews import required_reviews
+
+    admin = app.test_client()
+    owner = app.test_client()
+    student = app.test_client()
+    reporter = app.test_client()
+    admin_headers = connecter(admin, "admin", "MotDePasse-Test-9")
+    owner_headers = connecter(owner, "proprietaire", "MotDePasse-Test-9")
+    reporter_headers = connecter(reporter, "eleve", "MotDePasse-Test-9")
+    verifier(admin.get("/admin/comptes/creer").status_code == 200, "formulaire de compte indisponible")
+    account = {"name": "Anne", "surname": "Test", "username": "nouvelle", "password": "Temporaire-987", "role": "user"}
+    url = "/admin/comptes/creer"
+    verifier(reporter.post(url, data=account, headers=reporter_headers).status_code == 403, "création par un élève")
+    verifier(admin.post(url, data={**account, "role": "admin"}, headers=admin_headers).status_code == 403, "création d’un pair")
+    verifier(admin.post(url, data=account, headers=admin_headers).status_code == 200, "création impossible")
+    verifier(admin.post(url, data=account, headers=admin_headers).status_code == 409, "identifiant en double")
+    connecter(student, "nouvelle", "Temporaire-987")
+    verifier(student.get("/auth/me").get_json()["must_change_password"], "mot de passe provisoire ignoré")
+    with app.app_context():
+        account_id = User.query.filter_by(username="nouvelle").one().id
+    edit_url = f"/admin/comptes/{account_id}/modifier"
+    verifier(admin.get(edit_url).status_code == 200, "formulaire de modification indisponible")
+    changed = {**account, "username": "renommee", "password": "Nouveau-987654"}
+    verifier(admin.post(edit_url, data=changed, headers=admin_headers).status_code == 200, "modification impossible")
+    verifier(student.get("/auth/me").status_code == 401, "session encore active après réinitialisation")
+    connecter(student, "renommee", "Nouveau-987654")
+
+    verifier(reporter.get("/contact/contact-page").status_code == 200, "formulaire signalement indisponible")
+    report_url = "/contact/submit-contact"
+    data = {"priority": "5", "title": "Blocage", "message": "Une description"}
+    verifier(reporter.post(report_url, data={**data, "priority": "x"}, headers=reporter_headers).status_code == 400, "priorité invalide")
+    bad_image = (io.BytesIO(b"<svg></svg>"), "faux.png")
+    verifier(reporter.post(report_url, data={**data, "image": bad_image}, headers=reporter_headers).status_code == 400, "image invalide")
+    image = io.BytesIO()
+    Image.new("RGB", (2, 2)).save(image, format="PNG")
+    image.seek(0)
+    verifier(reporter.post(report_url, data={**data, "image": (image, "capture.png")}, headers=reporter_headers).status_code == 201, "envoi impossible")
+    with app.app_context():
+        report_id = IssueReport.query.one().id
+        developer_id = User.query.filter_by(username="eleve").one().id
+    report_image = f"/contact/signalements/{report_id}/image"
+    verifier(reporter.get(report_image).status_code == 403, "capture accessible à un élève")
+    developers_url = "/owner/developpeurs"
+    verifier(owner.get(developers_url).status_code == 200, "gestion développeurs indisponible")
+    assignment = {"user_id": developer_id, "github_login": "dev-test", "action": "attribuer"}
+    verifier(admin.post(developers_url, data=assignment, headers=admin_headers).status_code == 403, "attribution par un admin")
+    verifier(owner.post(developers_url, data=assignment, headers=owner_headers).status_code == 200, "attribution impossible")
+    verifier(reporter.get("/contact/signalements").status_code == 200, "liste privée indisponible")
+    capture = reporter.get(report_image)
+    verifier(capture.status_code == 200 and capture.mimetype == "image/png", "capture indisponible")
+    verifier([required_reviews(n) for n in range(5)] == [0, 0, 1, 2, 2], "seuil de révision incorrect")
+    with patch("owner.routes.sync_review_rules", return_value=None) as sync:
+        verifier(owner.post(developers_url, data={"action": "synchroniser"}, headers=owner_headers).status_code == 200, "synchronisation impossible")
+        sync.assert_called_once_with(1)
+    verifier(owner.post(developers_url, data={**assignment, "action": "retirer"}, headers=owner_headers).status_code == 200, "retrait impossible")
+    verifier(reporter.get(report_image).status_code == 403, "accès conservé après retrait")
+
+
 if __name__ == "__main__":
     try:
         scenario()
+        verifier_comptes_et_signalements()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")
