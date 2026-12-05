@@ -93,9 +93,38 @@ Les administrateurs gèrent les élèves et les modérateurs. Le propriétaire g
 
 **Signaler un problème** est accessible aux comptes connectés. Le formulaire demande un titre, un texte et une priorité de 1 à 5. Il accepte une capture facultative PNG, JPEG ou WebP de 5 Mo maximum. Les signalements et leurs images sont stockés en SQLite. Le propriétaire et les développeurs désignés y accèdent depuis leur menu.
 
-1. Dans **Audit du site → Gérer les développeurs**, le propriétaire associe les comptes du site à leurs identifiants GitHub.
-2. Sur GitHub, le propriétaire invite ces personnes comme collaborateurs. Elles travaillent chacune depuis leur poste sur une branche, publient la branche et ouvrent une pull request vers `main`.
-3. Le propriétaire configure `GITHUB_REPOSITORY_ADMIN_TOKEN` dans l’environnement du service Flask. Pour synchroniser le ruleset, GitHub exige la permission de dépôt **Administration: Read and write**. Le jeton doit cibler uniquement ce dépôt et rester dans l’environnement du serveur.
-4. Le propriétaire clique sur **Appliquer la règle GitHub** après une modification de l’effectif. GitHub exige **0** approbation avec 0 ou 1 développeur actif, **1** avec 2 et **2** avec 3 ou plus. Les nouvelles modifications invalident les anciennes approbations.
+### Modifications sur le serveur
 
-GitHub compte les approbations des autres personnes autorisées à approuver sur le dépôt. Pour faire correspondre ce groupe aux développeurs du site, le propriétaire doit maintenir les accès GitHub à jour et réserver l’écriture à l’équipe de développement. Les droits GitHub et la règle déjà publiée restent en vigueur jusqu’à leur mise à jour sur GitHub.
+1. Dans **Audit du site → Gérer les développeurs**, le propriétaire désigne les comptes de l’équipe. L’administrateur du serveur donne aux développeurs un accès SSH au dépôt Git de travail du serveur. Le service de production et le dépôt de travail doivent être séparés.
+2. Chaque développeur travaille sur une branche de ce dépôt, puis soumet le SHA complet du commit dans **Révisions à déployer**. Les autres développeurs examinent le diff dans le dépôt du serveur avant d’approuver dans le site.
+3. Un auteur actif peut déployer sans approbation s’il est le seul développeur actif. Avec 2 développeurs, il faut 1 approbation. À partir de 3, il en faut 2. Sans développeur actif, aucune nouvelle révision ne peut être proposée. Une nouvelle révision a son propre SHA et ses propres approbations.
+4. L’opérateur du serveur lance la commande ci-dessous depuis une copie de confiance de la configuration de déploiement. Elle vérifie les approbations dans le conteneur actif, construit et teste le commit exact, puis revérifie les approbations avant de remplacer le conteneur.
+
+```sh
+sh deploy/deployer-revision.sh /chemin/du/depot-git-serveur SHA_COMPLET
+```
+
+Réserve l’accès Docker et les droits sur la configuration de production à l’opérateur. Les développeurs poussent leurs branches vers le dépôt de travail du serveur. Le flux de validation du site utilise les comptes du site.
+
+### Installation et déclenchement via GitHub
+
+Pour la première installation, place une copie de confiance de l’application, de `compose.yaml` et du dossier `deploy/` sur le serveur de production. Une fois Docker Engine et Compose installés, construis et lance cette version de démarrage depuis cette copie.
+
+```sh
+docker build --tag sharing-revisions-notes-site-local:initial .
+docker compose up -d --wait --pull never
+```
+
+Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur lit le code depuis son propre dépôt Git, vérifie les approbations dans le conteneur actif, construit l’image et lance les tests avant de remplacer le conteneur.
+
+Crée une clé de déploiement dédiée. Dans `authorized_keys` du compte de déploiement, configure sa clé publique avec une commande forcée, en adaptant les deux chemins au serveur :
+
+```text
+restrict,command="sh /chemin/de/confiance/deploy/ssh-deploiement.sh /chemin/du/depot-git-serveur" ssh-ed25519 CLE_PUBLIQUE
+```
+
+Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Lance **Déploiement Docker du site** sur `main` avec le SHA approuvé.
+
+Compose monte trois volumes persistants pour SQLite et la configuration locale, l’arborescence des fiches et les fichiers envoyés. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
+
+Les versions locales validées sont étiquetées `sharing-revisions-notes-site-local:SHA_COMPLET`. Pour recréer un conteneur après ce déploiement, utilise le même `SITE_IMAGE` pour conserver la révision choisie.

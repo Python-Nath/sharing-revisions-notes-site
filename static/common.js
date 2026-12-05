@@ -732,7 +732,10 @@ function remplirNavigation() {
           const signalements = document.createElement("a");
           signalements.href = "/contact/signalements";
           signalements.textContent = "Signalements";
-          panneauCompte.append(signalements);
+          const revisions = document.createElement("a");
+          revisions.href = "/developpement/revisions";
+          revisions.textContent = "Révisions à déployer";
+          panneauCompte.append(signalements, revisions);
         }
       }
       const sortie = document.createElement("a");

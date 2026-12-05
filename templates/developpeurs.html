@@ -19,12 +19,8 @@
     </form>
   </section>
   <section class="panneau">
-    <h2>Validation sur GitHub</h2>
-    <p>Nombre d’approbations à exiger sur main avec l’équipe active : {{ validations }}.</p>
-    <p>Gère les accès GitHub dans <a href="https://github.com/{{ repository }}/settings/access">les paramètres du dépôt</a>. Ensuite, applique la règle pour protéger la branche main.</p>
-    <form method="post" data-api-form>
-      <button class="bouton" type="submit" name="action" value="synchroniser">Appliquer la règle GitHub</button>
-      <p class="statut" role="status"></p>
-    </form>
+    <h2>Validation sur le serveur</h2>
+    <p>Approbations requises pour une révision proposée par un développeur actif : {{ validations }}.</p>
+    <a href="{{ url_for('code.revisions') }}">Voir les révisions</a>
   </section>
 {% endblock %}

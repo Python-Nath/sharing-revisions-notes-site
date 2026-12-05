@@ -304,19 +304,19 @@ preciser("contact/routes.py", "submit_contact", [
 preciser("owner/routes.py", "developers_page", [
   ["active_count", "Nombre de développeurs désignés dont le compte est actif."],
   ["developer", "Association entre l’identifiant du compte et son identifiant GitHub."],
-  ["action", "Attribuer ou retirer l’accès au site, ou appliquer la règle GitHub."]
+  ["action", "Attribuer ou retirer l’accès au site."]
 ], [
   "Contrôler le rôle propriétaire.",
   "Enregistrer l’attribution ou le retrait demandé.",
-  "Sur demande de synchronisation, appliquer le seuil calculé avec l’effectif actif."
+  "Afficher le seuil calculé avec l’effectif actif."
 ]);
 
-preciser("utils/github_reviews.py", "sync_review_rules", [
-  ["developer_count", "Effectif actif utilisé pour calculer le nombre d’approbations."],
-  ["policy", "Protection de main comprenant la pull request et le seuil d’approbations."],
-  ["existing_id", "Identifiant de la règle à mettre à jour si elle est déjà présente."]
+preciser("utils/code_reviews.py", "review_status", [
+  ["proposal", "Révision Git soumise par un développeur."],
+  ["active_ids", "Comptes actuellement désignés et actifs."],
+  ["votes", "Approbations distinctes des autres développeurs actifs."]
 ], [
-  "Lire le jeton réservé au service et chercher le ruleset.",
-  "Créer la protection ou mettre à jour son seuil.",
-  "Renvoyer le refus GitHub si l’opération échoue."
+  "Compter les développeurs actifs et calculer le seuil.",
+  "Écarter l’auteur et les comptes ayant perdu leur accès.",
+  "Retourner le nombre d’approbations et l’autorisation de déployer."
 ]);

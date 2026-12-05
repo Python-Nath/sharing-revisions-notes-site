@@ -32,7 +32,7 @@ Templates for auth live next to that blueprint (`template_folder="."`). The othe
 - `users_bp` `/users` : own uploads and downloads, edit, delete, personal audit.
 - `moderator_bp` `/moderator` : edit or delete any sheet, ban a student, search accounts.
 - `admin_bp` `/admin` : same moderation, plus role changes. Owner can open these pages too.
-- `owner_bp` `/owner` : site audit, suspension, developer assignments and GitHub ruleset synchronization. Admins do not see it and are blocked while the site is suspended.
+- `owner_bp` `/owner` : site audit, suspension, developer assignments. Admins do not see it and are blocked while the site is suspended.
 - `fiches_bp` `/fiches` : toggle a star, list and post comments, claim, validate, remove.
 - `contact_bp` `/contact` : authenticated reports with optional validated images. The owner and assigned developers read the private report list and attachments.
 
@@ -104,7 +104,7 @@ While the flag is true, `forcer_mot_de_passe()` allows only password change, log
 
 ### Developer access
 
-Developer membership is stored separately from account roles. Only the owner assigns it and maps a site account to a GitHub login. The owner maintains GitHub collaborator access separately. The owner can apply the main ruleset using a repository-scoped `GITHUB_REPOSITORY_ADMIN_TOKEN`. Active team sizes of 0–1, 2 and 3 or more require 0, 1 and 2 approving reviews respectively.
+Developer membership is stored separately from account roles and assigned by the owner. Developers propose full Git commit hashes from a separate server repository. Distinct active developers approve proposals in the site. The operator uses deploy/deployer-revision.sh to verify the selected revision, build its image, run tests and replace the service. GitHub Actions can trigger this command through a dedicated SSH key with a forced command; the image is built on the server.
 
 ## Environment
 

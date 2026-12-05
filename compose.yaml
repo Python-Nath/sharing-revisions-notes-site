@@ -1,0 +1,22 @@
+services:
+  site:
+    image: ${SITE_IMAGE:-sharing-revisions-notes-site-local:initial}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SITE_PORT:-8000}:8000"
+    environment:
+      JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-0}
+    volumes:
+      - instance:/app/instance
+      - matiere:/app/matiere
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/legal/mentions', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  instance:
+  matiere:
+  uploads:

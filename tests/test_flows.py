@@ -777,12 +777,10 @@ def scenario():
 
 def verifier_comptes_et_signalements():
     """Vérifie les formulaires, la révocation de session et la visibilité des captures."""
-    from unittest.mock import patch
-
     from PIL import Image
 
     from database.model import IssueReport
-    from utils.github_reviews import required_reviews
+    from utils.code_reviews import required_reviews
 
     admin = app.test_client()
     owner = app.test_client()
@@ -833,11 +831,40 @@ def verifier_comptes_et_signalements():
     capture = reporter.get(report_image)
     verifier(capture.status_code == 200 and capture.mimetype == "image/png", "capture indisponible")
     verifier([required_reviews(n) for n in range(5)] == [0, 0, 1, 2, 2], "seuil de révision incorrect")
-    with patch("owner.routes.sync_review_rules", return_value=None) as sync:
-        verifier(owner.post(developers_url, data={"action": "synchroniser"}, headers=owner_headers).status_code == 200, "synchronisation impossible")
-        sync.assert_called_once_with(1)
+    revisions_url = "/developpement/revisions"
+    revision = "a" * 40
+    cli = app.test_cli_runner()
+    command = ["verifier-revision", revision]
+    proposal = {"action": "proposer", "revision": revision, "summary": "Correction test"}
+    approval = {"action": "approuver", "revision": revision}
+    verifier(admin.post(revisions_url, data=proposal, headers=admin_headers).status_code == 403, "proposition sans accès développeur")
+    verifier(reporter.get(revisions_url).status_code == 200, "page des propositions indisponible")
+    verifier(cli.invoke(args=command).exit_code != 0, "révision inconnue autorisée")
+    verifier(reporter.post(revisions_url, data=proposal, headers=reporter_headers).status_code == 200, "proposition refusée")
+    verifier(cli.invoke(args=command).exit_code == 0, "un seul développeur doit pouvoir déployer")
+    verifier(reporter.post(revisions_url, data=approval, headers=reporter_headers).status_code == 403, "auto-approbation possible")
+
+    with app.app_context():
+        admin_id = User.query.filter_by(username="admin").one().id
+        moderator_id = User.query.filter_by(username="moderateur").one().id
+    moderator = app.test_client()
+    moderator_headers = connecter(moderator, "moderateur", "MotDePasse-Test-9")
+    admin_dev = {"action": "attribuer", "user_id": admin_id, "github_login": "dev-admin"}
+    moderator_dev = {"action": "attribuer", "user_id": moderator_id, "github_login": "dev-modo"}
+    verifier(owner.post(developers_url, data=admin_dev, headers=owner_headers).status_code == 200, "deuxième développeur refusé")
+    verifier(cli.invoke(args=command).exit_code != 0, "seuil d’une approbation ignoré")
+    verifier(admin.post(revisions_url, data=approval, headers=admin_headers).status_code == 200, "première approbation refusée")
+    verifier(cli.invoke(args=command).exit_code == 0, "une approbation doit suffire pour deux développeurs")
+    verifier(admin.post(revisions_url, data=approval, headers=admin_headers).status_code == 409, "approbation comptée deux fois")
+    verifier(owner.post(developers_url, data=moderator_dev, headers=owner_headers).status_code == 200, "troisième développeur refusé")
+    verifier(cli.invoke(args=command).exit_code != 0, "seuil de deux approbations ignoré")
+    verifier(moderator.post(revisions_url, data=approval, headers=moderator_headers).status_code == 200, "seconde approbation refusée")
+    verifier(cli.invoke(args=command).exit_code == 0, "deux approbations doivent suffire pour trois développeurs")
+    verifier(admin.post(revisions_url, data={**proposal, "revision": "b" * 40}, headers=admin_headers).status_code == 200, "nouvelle révision refusée")
+    verifier(cli.invoke(args=["verifier-revision", "b" * 40]).exit_code != 0, "approbations réutilisées sur un autre SHA")
     verifier(owner.post(developers_url, data={**assignment, "action": "retirer"}, headers=owner_headers).status_code == 200, "retrait impossible")
     verifier(reporter.get(report_image).status_code == 403, "accès conservé après retrait")
+    verifier(cli.invoke(args=command).exit_code != 0, "révision de l’auteur retiré encore déployable")
 
 
 if __name__ == "__main__":

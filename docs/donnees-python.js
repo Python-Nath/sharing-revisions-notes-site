@@ -850,8 +850,8 @@ ajouter("python", "contact/routes.py", "fonction", "submit_contact", "submit_con
 
 ajouter("python", "owner/routes.py", "fonction", "developers_page", "developers_page()",
   "Gère l’association entre comptes du site et identifiants GitHub.",
-  "Vérifie le rôle propriétaire. Affiche l’effectif actif et son seuil, enregistre les attributions ou la suppression, ou synchronise le ruleset GitHub sur demande.");
+  "Vérifie le rôle propriétaire. Affiche l’effectif actif et son seuil, enregistre les attributions ou le retrait.");
 
-ajouter("python", "utils/github_reviews.py", "fonction", "sync_review_rules", "sync_review_rules(developer_count)",
-  "Applique le seuil de révision sur main via l’API GitHub.",
-  "Lit le jeton du service, recherche le ruleset par son nom, puis crée ou met à jour la règle de pull request. Le seuil vaut 0, 1 ou 2 selon l’effectif actif.");
+ajouter("python", "utils/code_reviews.py", "fonction", "review_status", "review_status(proposal)",
+  "Calcule si une révision est approuvée sur le serveur.",
+  "Compte les développeurs actifs, puis les approbations distinctes toujours valides, en excluant l’auteur. La commande Flask de déploiement consulte ce statut.");

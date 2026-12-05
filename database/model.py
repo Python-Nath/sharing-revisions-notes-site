@@ -127,3 +127,19 @@ class IssueReport(db.Model):
     image = db.Column(db.LargeBinary)
     image_type = db.Column(db.String(20))
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+
+
+class CodeProposal(db.Model):
+    """Révision complète proposée au déploiement sur le serveur."""
+
+    revision = db.Column(db.String(40), primary_key=True)
+    author_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
+    summary = db.Column(db.String(300), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+
+
+class CodeApproval(db.Model):
+    """Une validation par développeur et par révision."""
+
+    revision = db.Column(db.String(40), db.ForeignKey("code_proposal.revision"), primary_key=True)
+    reviewer_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)

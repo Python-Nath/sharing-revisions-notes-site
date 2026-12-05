@@ -14,7 +14,7 @@ from database.model import Developer, User, db
 
 from utils.access import require_roles, require_user
 from utils.audit import collecter_audit
-from utils.github_reviews import REPOSITORY, required_reviews, sync_review_rules
+from utils.code_reviews import active_developers, required_reviews
 from utils.site_gate import definir_suspension
 from utils.users import public_profile
 
@@ -77,24 +77,16 @@ def developers_page():
     _owner, error = _owner_only()
     if error:
         return error
-    active_count = Developer.query.join(User).filter(User.is_ban.is_(False)).count()
+    active_count = active_developers().count()
     if request.method == "GET":
         return render_template(
             "developpeurs.html",
             comptes=User.query.order_by(User.username).all(),
             developpeurs={dev.user_id: dev.github_login for dev in Developer.query.all()},
             validations=required_reviews(active_count),
-            repository=REPOSITORY,
         )
 
     action = request.form.get("action")
-    if action == "synchroniser":
-        failure = sync_review_rules(active_count)
-        if failure:
-            message, status = failure
-            return jsonify(error=message), status
-        return jsonify(message="Règle GitHub mise à jour.")
-
     account = db.session.get(User, request.form.get("user_id", ""))
     if account is None:
         return jsonify(error="Compte introuvable."), 404
