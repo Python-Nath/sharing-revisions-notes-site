@@ -6,10 +6,10 @@ Guidance for working in this repository. The product UI and the folder `document
 
 - **Install**: `python3 -m venv ./venv && ./venv/bin/pip install -r requirements.txt`
 - **Course catalog**: seeded in SQLite when the application starts.
-- **Demo accounts**: `./venv/bin/python init_users.py` (those passwords must be changed on first login)
-- **Run**: `./venv/bin/python app.py` (port 8000, debugger off). `python` is not on PATH on every machine. `init-server.sh` option 2 prefers `./venv/bin/python`.
+- **First owner**: `docker compose exec site flask --app app creer-proprietaire`.
+- **Run**: `./venv/bin/python app.py` (port 8000, debugger off).
 - **Tests**: `./venv/bin/python tests/test_flows.py`
-- **Server install**: `sh init-server.sh` option 1 writes commented env vars to `/etc/sharing-revisions-notes-site.env` and enables the unit `sharing-revisions-notes-site`.
+- **Server install**: `sh init-server.sh` builds and launches the Docker service and installs the update timer.
 
 There is no public signup. Administrators can create and edit student and moderator accounts from /admin/comptes-page. The owner can also manage administrators. Resetting a password revokes tracked sessions and requires a new password at the next login.
 
@@ -75,7 +75,7 @@ Deleting a sheet deletes its document, stars and comments in the same SQLite tra
 
 ### Password change
 
-`User.must_change_password` defaults to true for new rows. `init_users.py` sets it true. Tests set it false in `creer_compte`. Old databases get the column via `ALTER TABLE` with default 0, so existing accounts are not forced.
+`User.must_change_password` defaults to true for new rows. Tests set it false in `creer_compte`. Old databases get the column via `ALTER TABLE` with default 0, so existing accounts are not forced.
 
 While the flag is true, `forcer_mot_de_passe()` allows only password change, login, logout, `/auth/me` and static files. HTML is redirected to `/auth/mot-de-passe`. JSON gets 403.
 
@@ -104,7 +104,7 @@ GitHub Actions triggers Docker deployment for a commit present on the server’s
 
 ## Environment
 
-Read at startup. Documented and written by `init-server.sh` option 1:
+Read at startup:
 
 - `JWT_SECRET_KEY`
 - `JWT_COOKIE_SECURE` (`0` or `1`)

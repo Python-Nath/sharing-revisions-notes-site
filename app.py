@@ -32,6 +32,7 @@ from owner.routes import owner_bp
 from users.routes import users_bp
 from contact.routes import contact_bp
 from utils.files import remember_download, resolve_download, store_upload
+from utils.updates import register_update_commands
 from utils.http import error_response, redirect_to_login, wants_html
 
 
@@ -275,6 +276,7 @@ def create_app():
     app.register_blueprint(legal_bp)
     app.register_blueprint(contact_bp)
     register_storage_commands(app)
+    register_update_commands(app)
     return app
 
 

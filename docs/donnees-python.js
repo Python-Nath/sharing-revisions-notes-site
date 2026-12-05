@@ -732,14 +732,6 @@ ajouter("python", "auth/routes.py", "fonction", "logout", "logout()",
   "Ferme la session.",
   "Révoque la présence, efface le cookie de session et le cookie CSRF.");
 
-ajouter("python", "init_users.py", "fonction", "assurer_compte", "assurer_compte(compte)",
-  "Crée ou remet à jour un compte de démonstration.",
-  "Si le rôle demandé est propriétaire, les autres propriétaires redeviennent administrateurs avant l'écriture, pour respecter l'index unique. Le mot de passe de démonstration oblige un changement à la prochaine connexion.");
-
-ajouter("python", "init_users.py", "fonction", "main", "main()",
-  "Prépare les quatre comptes de test.",
-  "Élève, modérateur, admin, propriétaire. À relancer autant de fois qu'on veut : ces identifiants retrouvent le mot de passe du script. Il n'y a pas d'inscription publique.");
-
 ajouter("python", "make_structure.py", "fonction", "make_structure", "make_structure(structure)",
   "Crée les dossiers matiere/matière/classe/spécialité.",
   "Ne supprime pas ce qui existe déjà. Les noms viennent du dictionnaire du script.");

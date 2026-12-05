@@ -194,7 +194,7 @@ def set_ban(actor, target_id, banned):
 def set_role(actor, target_id, new_role):
     """Change le rôle. Réservé à un administrateur ou au propriétaire, jamais sur son propre compte.
 
-    Le rôle propriétaire ne s'attribue pas ici : il vient de init_users.py.
+    Le rôle propriétaire ne s'attribue pas ici : il vient de la commande creer-proprietaire.
     """
     if actor.role not in ("admin", "owner"):
         return jsonify({"error": "Accès refusé"}), 403

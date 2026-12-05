@@ -507,3 +507,15 @@ document.addEventListener("DOMContentLoaded", function () {
     actualiser("");
   }, 20000);
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+  const bouton = document.getElementById("bouton-mise-a-jour");
+  if (!bouton) return;
+  bouton.addEventListener("click", async function () {
+    if (!window.confirm(tr("Reconstruire et redémarrer le site depuis GitHub ?"))) return;
+    bouton.disabled = true;
+    const reponse = await api("/owner/mise-a-jour", { method: "POST" });
+    bouton.disabled = false;
+    afficherStatut("statut", reponse.data.message || reponse.data.error || tr("Action impossible."), reponse.ok ? "ok" : "erreur");
+  });
+});

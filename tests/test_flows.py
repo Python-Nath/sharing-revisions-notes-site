@@ -361,9 +361,6 @@ def verifier_social(client_owner):
 
     source = Path("static/common.js").read_text(encoding="utf-8")
     verifier("window.location.reload()" in source, "la suppression ne recharge pas la page")
-    script_install = Path("init-server.sh").read_text(encoding="utf-8")
-    for variable in ("JWT_SECRET_KEY", "JWT_COOKIE_SECURE", "DATABASE_URI", "LOGIN_MAX_ATTEMPTS", "SITE_DATA_DIR"):
-        verifier(variable in script_install, f"{variable} absent du script d'installation")
 
 
 def verifier_droits():
@@ -930,6 +927,28 @@ def verifier_catalogues_et_pages():
         verifier(error.status_code == 404 and missing_page in error.get_data(as_text=True), f"404 non traduite en {lang}")
 
 
+def verifier_mises_a_jour():
+    owner = app.test_client()
+    admin = app.test_client()
+    headers = connecter(owner, "proprietaire", "MotDePasse-Test-9")
+    admin_headers = connecter(admin, "admin", "MotDePasse-Test-9")
+    endpoint = "/owner/mise-a-jour"
+    verifier(owner.post(endpoint).status_code == 401, "demande acceptée sans CSRF")
+    verifier(admin.post(endpoint, headers=admin_headers).status_code == 403, "demande acceptée pour un administrateur")
+    cli = app.test_cli_runner()
+    verifier(not cli.invoke(args=["demande-mise-a-jour"]).output.strip(), "demande inattendue")
+    verifier(owner.post(endpoint, headers=headers).status_code == 202, "demande propriétaire refusée")
+    first = cli.invoke(args=["demande-mise-a-jour"]).output.strip()
+    verifier(len(first) == 32, "demande non enregistrée")
+    verifier(owner.post(endpoint, headers=headers).status_code == 202, "seconde demande refusée")
+    second = cli.invoke(args=["demande-mise-a-jour"]).output.strip()
+    verifier(second and second != first, "seconde demande perdue")
+    verifier(cli.invoke(args=["terminer-mise-a-jour", first]).exit_code == 0, "acquittement impossible")
+    verifier(cli.invoke(args=["demande-mise-a-jour"]).output.strip() == second, "acquittement d’une ancienne demande a effacé la suivante")
+    verifier(cli.invoke(args=["terminer-mise-a-jour", second]).exit_code == 0, "demande non acquittée")
+    verifier(not cli.invoke(args=["demande-mise-a-jour"]).output.strip(), "demande encore en attente")
+
+
 if __name__ == "__main__":
     try:
         scenario()
@@ -938,6 +957,7 @@ if __name__ == "__main__":
         verifier_apparence()
         verifier_langues()
         verifier_catalogues_et_pages()
+        verifier_mises_a_jour()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

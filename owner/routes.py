@@ -10,6 +10,7 @@ from flask_jwt_extended import jwt_required
 from utils.access import require_roles, require_user
 from utils.audit import collecter_audit
 from utils.site_gate import definir_suspension
+from utils.updates import demander_mise_a_jour
 from utils.users import public_profile
 
 
@@ -63,3 +64,13 @@ def basculer_site():
         return jsonify({"error": "Indique suspendu avec true ou false."}), 400
     definir_suspension(data["suspendu"], user.username)
     return jsonify(collecter_audit()), 200
+
+
+@owner_bp.post("/mise-a-jour")
+@jwt_required()
+def lancer_mise_a_jour():
+    _, error = _owner_only()
+    if error:
+        return error
+    demander_mise_a_jour()
+    return jsonify(message="Mise à jour demandée. Le serveur va reconstruire le site."), 202

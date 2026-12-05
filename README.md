@@ -38,7 +38,7 @@ venv/bin/python -m flask --app app creer-proprietaire
 venv/bin/python -m flask --app app run --port 8000
 ```
 
-Le catalogue des cours est créé au démarrage. Pour une base de démonstration isolée, `init_users.py` crée des comptes de test. Pour lancer les tests :
+Le catalogue des cours est créé au démarrage. Pour lancer les tests :
 
 ```sh
 venv/bin/python tests/test_flows.py
@@ -98,21 +98,32 @@ sudo docker compose version
 
 Les commandes de démarrage ci-dessous supposent que le compte de l’opérateur a déjà accès à Docker. Pour une installation manuelle avec un compte administrateur, tu peux les préfixer avec `sudo`. L’exécution via GitHub Actions utilise le compte de déploiement configuré sur le serveur.
 
-### Démarrer le site avec Docker Compose
+### Installer et démarrer le site
 
-Pour une installation neuve, récupère le dépôt sur le serveur. Pour un site existant, utilise plutôt la procédure [Reprendre un ancien site](#reprendre-un-ancien-site) avant de démarrer le service.
+Pour un site existant, commence par [Reprendre un ancien site](#reprendre-un-ancien-site). Pour une installation neuve, depuis le compte serveur qui peut utiliser Docker et lire le dépôt GitHub :
 
 ```sh
 git clone git@github.com:Python-Nath/sharing-revisions-notes-site.git
 cd sharing-revisions-notes-site
-docker build --tag sharing-revisions-notes-site-local:initial .
-docker compose run --rm --no-deps site flask --app app creer-proprietaire
-docker compose up -d --wait --pull never
-docker compose ps
+sh init-server.sh
+docker compose exec site flask --app app creer-proprietaire
 curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
 ```
 
-### Déclencher un déploiement depuis GitHub
+Le script construit et teste l’image avant de démarrer le site. Il installe ensuite un minuteur systemd qui vérifie GitHub après le démarrage du serveur, puis toutes les minutes. Le compte du service doit pouvoir faire un `git fetch` sans interaction, y compris si le dépôt utilise SSH. Les données restent dans le volume Docker `instance`.
+
+### Mises à jour
+
+Quand le minuteur détecte un nouveau commit sur `main`, il construit et teste son image avant de remplacer le conteneur. S’il ne démarre pas correctement, le script rétablit l’image précédente. Depuis **Audit du site → Pilotage → Forcer la mise à jour**, le propriétaire peut demander une reconstruction sans cache et un redémarrage, même si le commit est le même. La demande est traitée au prochain passage du minuteur et reste en attente si le déploiement échoue.
+
+```sh
+systemctl status fiches-revisions-update.timer
+journalctl -u fiches-revisions-update.service -n 50
+```
+
+L’image est mise à jour à partir de GitHub. Les scripts et la configuration installés sur l’hôte restent sous le contrôle de l’opérateur. Pour actualiser ces fichiers, récupère la version de confiance dans le dossier du serveur, puis relance `sh init-server.sh`.
+
+### Déploiement manuel depuis GitHub (facultatif)
 
 Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur vérifie que le commit appartient à la branche GitHub `main` récupérée sur le serveur, construit son image et lance les tests avant de remplacer le conteneur.
 
@@ -126,7 +137,7 @@ Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DE
 
 Compose monte un seul volume nommé `instance` dans le dossier `/app/instance`. La base et la clé de session locale y sont conservées lors du remplacement du conteneur. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
 
-Les versions locales validées sont étiquetées `sharing-revisions-notes-site-local:SHA_COMPLET`. Pour recréer un conteneur après ce déploiement, utilise le même `SITE_IMAGE` pour conserver la révision choisie.
+Chaque image validée porte le SHA complet du commit. Le tag par défaut de Compose suit le dernier déploiement réussi. Le fichier `deploy/nginx.conf` sert d’exemple de configuration pour le proxy local.
 
 
 ### Reprendre un ancien site
@@ -145,7 +156,7 @@ docker compose up -d --wait --pull never
 docker compose ps
 ```
 
-3. Vérifie la connexion avec un compte existant, ouvre une ancienne fiche et télécharge son document. Vérifie aussi les commentaires et l’audit. Les sessions peuvent demander une nouvelle connexion si une nouvelle clé JWT a été générée. Avec le port 8000 déjà pris, utilise un port temporaire dans `.env`, par exemple `SITE_PORT=8001`, avant de changer la cible du proxy.
+3. Vérifie la connexion avec un compte existant, ouvre une ancienne fiche et télécharge son document. Vérifie aussi les commentaires et l’audit. Les sessions peuvent demander une nouvelle connexion si une nouvelle clé JWT a été générée. Avec le port 8000 déjà pris, utilise un port temporaire dans `.env`, par exemple `SITE_PORT=8001`, avant de changer la cible du proxy. Une fois la reprise vérifiée, lance `sh init-server.sh` pour activer aussi les mises à jour automatiques.
 
 La restauration refuse d’écraser une base. Si l’import signale un document manquant ou des métadonnées invalides, corrige une copie de la sauvegarde et relance uniquement la commande d’import. L’import conserve les sources et ignore les fiches déjà reprises.
 
