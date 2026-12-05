@@ -8,11 +8,12 @@ Le Python répond aux routes. Le JavaScript des pages appelle ces mêmes routes.
 """
 
 import os
+from io import BytesIO
 import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, jsonify, redirect, render_template, request, send_from_directory
+from flask import Flask, jsonify, redirect, render_template, request, send_file
 from flask_jwt_extended import JWTManager, get_jwt_identity, jwt_required
 from flask_jwt_extended.exceptions import JWTExtendedException
 from werkzeug.exceptions import HTTPException
@@ -21,6 +22,7 @@ from sqlalchemy import text
 
 from admin.routes import admin_bp
 from auth.routes import auth_bp
+from database.migration import register_storage_commands, seed_courses
 from database.model import User, db
 from fiches.routes import fiches_bp
 from info.routes import info_bp
@@ -45,8 +47,8 @@ def _load_secret():
     if from_env:
         return from_env
 
-    folder = Path("instance")
-    folder.mkdir(exist_ok=True)
+    folder = Path(os.environ.get("SITE_DATA_DIR", Path(__file__).parent / "instance")).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
     secret_file = folder / "jwt_secret"
     if secret_file.is_file():
         saved = secret_file.read_text(encoding="utf-8").strip()
@@ -64,7 +66,8 @@ def _load_secret():
 
 def create_app():
     """Construit l'application Flask, la base et les protections HTTP."""
-    app = Flask(__name__, static_folder="static", template_folder="templates")
+    data_dir = Path(os.environ.get("SITE_DATA_DIR", Path(__file__).parent / "instance")).resolve()
+    app = Flask(__name__, instance_path=str(data_dir), static_folder="static", template_folder="templates")
     secret = _load_secret()
 
     # 100 Mo, aligné sur la limite Nginx (client_max_body_size).
@@ -85,7 +88,6 @@ def create_app():
 
     jwt = JWTManager(app)
     db.init_app(app)
-    Path("uploads").mkdir(exist_ok=True)
 
     with app.app_context():
         db.create_all()
@@ -94,6 +96,8 @@ def create_app():
         _colonne_mot_de_passe()
         _colonne_commentaire_corrigee()
         _un_seul_proprietaire()
+        seed_courses()
+        db.session.commit()
 
     @jwt.token_in_blocklist_loader
     def token_revoked(_header, payload):
@@ -232,16 +236,15 @@ def create_app():
         if error:
             return error
 
-        stored_filename, original_filename, cache = found
+        body, original_filename, cache = found
         identity = get_jwt_identity()
         if identity:
             user = db.session.get(User, identity)
             if user is not None and not user.is_ban:
                 remember_download(user, file_id, cache)
 
-        response = send_from_directory(
-            "uploads",
-            stored_filename,
+        response = send_file(
+            BytesIO(body),
             as_attachment=True,
             download_name=original_filename,
             mimetype="application/octet-stream",
@@ -260,6 +263,7 @@ def create_app():
     app.register_blueprint(contact_bp)
     app.register_blueprint(code_bp)
     register_review_command(app)
+    register_storage_commands(app)
     return app
 
 

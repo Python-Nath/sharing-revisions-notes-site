@@ -9,7 +9,6 @@ from flask_jwt_extended import jwt_required
 
 from utils.access import require_roles, require_user, set_ban
 from utils.recherche import chercher_comptes
-from utils.dir import find_metadata_path
 from utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from utils.http import error_response
 from utils.users import list_profiles, public_profile
@@ -86,7 +85,7 @@ def modify_file(file_id):
     owner, owner_error = owner_of(file_id)
     if owner_error:
         return owner_error
-    metadata = read_metadata(find_metadata_path(file_id))
+    metadata = read_metadata(file_id)
     if metadata is None:
         return error_response("Fiche introuvable", 404)
     return render_template(

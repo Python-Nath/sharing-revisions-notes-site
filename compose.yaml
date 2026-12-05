@@ -8,8 +8,6 @@ services:
       JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-0}
     volumes:
       - instance:/app/instance
-      - matiere:/app/matiere
-      - uploads:/app/uploads
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/legal/mentions', timeout=3).close()"]
       interval: 15s
@@ -18,5 +16,3 @@ services:
 
 volumes:
   instance:
-  matiere:
-  uploads:

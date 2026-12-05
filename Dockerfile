@@ -8,7 +8,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN mkdir -p instance uploads && chown -R app:app instance uploads matiere
+RUN install -d -o app -g app instance
 
 USER app
 EXPOSE 8000

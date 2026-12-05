@@ -104,53 +104,11 @@ def stored_name(file_id, original_filename):
     return name
 
 
-def project_dir(folder_name):
-    """Dossier racine du projet, résolu, pour comparer les chemins réels."""
-    return Path(folder_name).resolve()
-
-
 def valid_category(subject, school_class, speciality):
-    """Retourne le dossier matiere/<matière>/<classe>/<spécialité> s'il existe vraiment.
+    """Retourne la clé du cours si celui-ci est présent dans le catalogue."""
+    from database.model import Course, db
 
-    Un lien symbolique est refusé : après résolution, il pourrait pointer
-    en dehors de l'arborescence prévue.
-    """
-    if not all(segment_ok(part) for part in (subject, school_class, speciality)):
+    category = (subject, school_class, speciality)
+    if not all(segment_ok(part) for part in category):
         return None
-
-    base = project_dir("matiere")
-    current = base
-    for part in (subject, school_class, speciality):
-        current = current / part
-        if current.is_symlink() or not current.is_dir():
-            return None
-
-    resolved = current.resolve()
-    # Trois niveaux exactement : matière, classe, spécialité.
-    if resolved.parent.parent.parent != base:
-        return None
-    if not resolved.is_relative_to(base):
-        return None
-    return resolved
-
-
-def metadata_path(category_dir, file_id):
-    """Chemin du JSON de fiche, sans pouvoir remonter d'un dossier."""
-    if category_dir is None or not is_uuid(file_id):
-        return None
-    path = (category_dir / f"{file_id}.json").resolve()
-    if path.parent != category_dir.resolve():
-        return None
-    return path
-
-
-def upload_path(stored):
-    """Chemin du fichier dans uploads/, ou None si le nom tente de s'en échapper."""
-    if not isinstance(stored, str) or stored != Path(stored).name:
-        return None
-    base = project_dir("uploads")
-    base.mkdir(exist_ok=True)
-    path = (base / stored).resolve()
-    if path.parent != base or not path.is_relative_to(base):
-        return None
-    return path
+    return category if db.session.get(Course, category) is not None else None

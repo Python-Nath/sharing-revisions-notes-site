@@ -19,9 +19,9 @@
 #     sqlite:///users.db la range dans le dossier instance de l'application.
 # LOGIN_MAX_ATTEMPTS
 #     Nombre d'échecs de mot de passe acceptés pour un même identifiant, sur 10 minutes.
-# SITE_STATUS_PATH
-#     Fichier qui mémorise la suspension du site décidée par le propriétaire.
-#     Il reste sur le serveur, à côté de la base, pas dans git.
+# SITE_DATA_DIR
+#     Dossier persistant qui contient SQLite et la clé locale de session.
+#     Par défaut : le dossier instance/ du projet.
 
 echo "Que veux-tu faire ?"
 echo "1) Créer/démarrer le service systemd et nginx"
@@ -103,24 +103,24 @@ case "$choix" in
         fi
         refuser_texte "DATABASE_URI" "$database_uri"
 
-        # Fichier d'état « site suspendu ». Chemin absolu, sans remontée de dossier.
-        defaut_etat="/opt/sharing-revisions-notes-site/instance/site_status.json"
-        printf "Fichier d'état du site [%s] : " "$defaut_etat"
-        read status_path
-        if [ -z "$status_path" ]; then
-            status_path="$defaut_etat"
+        # Dossier persistant. Chemin absolu, sans remontée de dossier.
+        defaut_donnees="/opt/sharing-revisions-notes-site/instance"
+        printf "Dossier de données [%s] : " "$defaut_donnees"
+        read data_dir
+        if [ -z "$data_dir" ]; then
+            data_dir="$defaut_donnees"
         fi
-        refuser_texte "SITE_STATUS_PATH" "$status_path"
-        case "$status_path" in
+        refuser_texte "SITE_DATA_DIR" "$data_dir"
+        case "$data_dir" in
             /*) ;;
             *)
-                echo "Le chemin d'état doit être absolu."
+                echo "Le chemin du dossier doit être absolu."
                 exit 1
                 ;;
         esac
-        case "$status_path" in
+        case "$data_dir" in
             *..*)
-                echo "Le chemin d'état ne peut pas contenir .."
+                echo "Le chemin du dossier ne peut pas contenir .."
                 exit 1
                 ;;
         esac
@@ -189,8 +189,8 @@ DATABASE_URI=${database_uri}
 # Échecs de mot de passe tolérés sur 10 minutes, par identifiant.
 LOGIN_MAX_ATTEMPTS=${tentatives}
 
-# Mémorise la suspension du site par le propriétaire.
-SITE_STATUS_PATH=${status_path}
+# Dossier de la base SQLite et de la clé de session locale.
+SITE_DATA_DIR=${data_dir}
 EOF
         sudo cp "$tmp" "$env_file"
         sudo chmod 600 "$env_file"

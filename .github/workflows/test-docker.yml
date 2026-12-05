@@ -1,0 +1,29 @@
+name: Tests Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Construire l’image
+        run: docker build --tag notes-test .
+      - name: Vérifier les parcours
+        run: docker run --rm notes-test python tests/test_flows.py
+      - name: Vérifier le démarrage et le volume persistant
+        env:
+          SITE_IMAGE: notes-test
+        run: |
+          docker compose config --quiet
+          docker compose up --detach --wait --pull never
+          curl --fail --silent --show-error http://127.0.0.1:8000/accueil >/dev/null
+          docker compose exec -T site test -s /app/instance/users.db

@@ -9,7 +9,6 @@ from flask_jwt_extended import jwt_required
 
 from utils.access import require_user
 from utils.audit_perso import collecter_audit_perso
-from utils.dir import find_metadata_path
 from utils.etoiles import annoter
 from utils.files import files_from_cache, owner_of, read_metadata, remove_file, update_file
 from utils.files import public_metadata
@@ -30,9 +29,9 @@ def dashboard():
     if error:
         return error
 
-    uploaded = annoter(files_from_cache(user.uploaded_files, user.uploaded_metadatas), user)
+    uploaded = annoter(files_from_cache(user.uploaded_files), user)
     uploaded = [fiche for fiche in uploaded if fiche.get("author") == user.username]
-    downloaded = annoter(files_from_cache(user.download_ids, user.download_metadatas), user)
+    downloaded = annoter(files_from_cache(user.download_ids), user)
     return render_template(
         "user_dashboard.html",
         profil=public_profile(user, include_status=True),
@@ -82,7 +81,7 @@ def modify_file(file_id):
     if owner.id != user.id:
         return error_response("Accès refusé", 403)
 
-    metadata = read_metadata(find_metadata_path(file_id))
+    metadata = read_metadata(file_id)
     if metadata is None:
         return error_response("Fiche introuvable", 404)
 

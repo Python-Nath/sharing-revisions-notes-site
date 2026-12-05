@@ -5,21 +5,17 @@ Guidance for working in this repository. The product UI and the folder `document
 ## Development Commands
 
 - **Install**: `python3 -m venv ./venv && ./venv/bin/pip install -r requirements.txt`
-- **Course tree**: `./venv/bin/python make_structure.py`
+- **Course catalog**: seeded in SQLite when the application starts.
 - **Demo accounts**: `./venv/bin/python init_users.py` (those passwords must be changed on first login)
 - **Run**: `./venv/bin/python app.py` (port 8000, debugger off). `python` is not on PATH on every machine. `init-server.sh` option 2 prefers `./venv/bin/python`.
 - **Tests**: `./venv/bin/python tests/test_flows.py`
 - **Server install**: `sh init-server.sh` option 1 writes commented env vars to `/etc/sharing-revisions-notes-site.env` and enables the unit `sharing-revisions-notes-site`.
-- **Clean**: `sh clean.sh` removes files under `matiere/` and `uploads/` except `.gitkeep`.
 
 There is no public signup. Administrators can create and edit student and moderator accounts from /admin/comptes-page. The owner can also manage administrators. Resetting a password revokes tracked sessions and requires a new password at the next login.
 
 ## Architecture
 
-Flask app. SQLite holds accounts, sessions, stars and comments. The filesystem is the source of truth for sheets:
-
-- `matiere/<subject>/<class>/<specialization>/<uuid>.json`
-- `uploads/<uuid>_<secure_filename>`
+Flask app. SQLite stores accounts, sessions, stars, comments, courses, sheet metadata and document bytes, issue reports, review decisions and suspension. Docker persists the database and local JWT key in one instance volume.
 
 `create_app()` creates tables, then adds missing columns, then enforces a single owner. Column migrations must run before any ORM read. `User` selects `must_change_password`. Querying users before `_colonne_mot_de_passe()` crashes on an old database.
 
@@ -69,7 +65,7 @@ Claim (`prendre`) is allowed for the sheet author or staff, and only while statu
 
 Staff validate a claimed comment. The site owner can validate only if the handler is gone or banned.
 
-Deleting a sheet deletes its stars and comments in the same transaction, then the JSON and the upload. The browser reloads the page so a stale download link disappears.
+Deleting a sheet deletes its document, stars and comments in the same SQLite transaction. The browser reloads the page so a stale download link disappears.
 
 ### Search
 
@@ -100,7 +96,7 @@ While the flag is true, `forcer_mot_de_passe()` allows only password change, log
 - Responses that show user text use `textContent` or Jinja escaping. Do not introduce `innerHTML` for sheet or comment text.
 - `flag_modified` is required after mutating `uploaded_files`, `uploaded_metadatas`, `download_ids` or `download_metadatas`.
 - `wants_html()` is false for `/info`, `/upload` and `/download`, and for non-GET. Those errors stay JSON.
-- Site suspension is `instance/site_status.json` or `SITE_STATUS_PATH`. Owner still passes. Login stays available so the owner can return.
+- Site suspension is stored in SQLite. Owner still passes. Login stays available so the owner can return.
 
 ### Developer access
 
@@ -114,7 +110,7 @@ Read at startup. Documented and written by `init-server.sh` option 1:
 - `JWT_COOKIE_SECURE` (`0` or `1`)
 - `DATABASE_URI` (default `sqlite:///users.db`, file under `instance/`)
 - `LOGIN_MAX_ATTEMPTS` (default 8)
-- `SITE_STATUS_PATH`
+- `SITE_DATA_DIR`
 
 Local secret file if `JWT_SECRET_KEY` is unset: `instance/jwt_secret`.
 

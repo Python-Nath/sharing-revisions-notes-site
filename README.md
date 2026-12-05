@@ -17,71 +17,32 @@ Site de fiches de révision entre élèves. On choisit une matière, une classe 
 - Mot de passe à choisir à la première connexion, et modifiable ensuite depuis le menu.
 - Le propriétaire peut suspendre le site. Lui seul continue de passer.
 
-## Technique
+## Architecture
 
-- Python, Flask, cookies JWT, CSRF.
-- SQLite pour les comptes, les sessions, les étoiles et les commentaires.
-- Fichiers : JSON dans `matiere/`, document dans `uploads/`.
-- Pages HTML, CSS et JavaScript. Le script construit les cartes sans injecter de HTML.
+Flask sert les pages HTML et l’API. Une seule base SQLite, `instance/users.db`, conserve les comptes, les séances, les cours, les fiches et leurs documents, les étoiles, les commentaires, les signalements et leur image, les approbations et la suspension du site. Le seul dossier de données est `instance/`. Il conserve aussi la clé JWT locale quand le service ne la reçoit pas dans son environnement.
 
-## Installation
-
-Python 3 et Git.
-
-```bash
-cd /opt
-git clone https://github.com/Python-Nath/sharing-revisions-notes-site.git
-cd sharing-revisions-notes-site
-
-sudo apt install python3-venv
-python3 -m venv ./venv
-source ./venv/bin/activate
-pip install -r requirements.txt
-
-python make_structure.py
-python init_users.py
-sh init-server.sh
-```
-
-`make_structure.py` crée les dossiers de cours. `init_users.py` crée les comptes de démonstration. Leur mot de passe devra être changé à la première connexion. `init-server.sh` propose le service systemd et Nginx, ou le lancement local. Sur le choix 1, il écrit les variables d'environnement commentées dans `/etc/sharing-revisions-notes-site.env`.
-
-Le choix 2 utilise `./venv/bin/python` s'il existe. La commande `python` seule n'est pas fournie par toutes les machines.
+- `app.py` initialise Flask, la base et les protections de session.
+- `database/` contient les modèles, le catalogue initial des cours et les outils de reprise.
+- `auth/`, `users/`, `moderator/`, `admin/`, `owner/`, `contact/` et `fiches/` regroupent les fonctionnalités.
+- `templates/` et `static/` fournissent les pages, les scripts et le style.
+- [Notice d’installation et de migration](#installer-docker-sur-le-serveur) pour Docker et GitHub Actions.
 
 ## Développement
 
-```bash
-source ./venv/bin/activate
-python app.py
+```sh
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m flask --app app creer-proprietaire
+venv/bin/python -m flask --app app run --port 8000
 ```
 
-L'application écoute le port 8000. Le débogueur Flask reste éteint.
+Le catalogue des cours est créé au démarrage. Pour une base de démonstration isolée, `init_users.py` crée des comptes de test. Pour lancer les tests :
 
-```bash
-./venv/bin/python tests/test_flows.py
-sh clean.sh
+```sh
+venv/bin/python tests/test_flows.py
 ```
 
-`clean.sh` vide `matiere/` et `uploads/` en dehors des `.gitkeep`.
-
-## Documentation
-
-Le dossier `documentation/` se lit dans le navigateur, sans lancer le site et sans l'appeler.
-
-Ouvrir `documentation/index.html`. Le menu sépare la présentation, Python, JavaScript, HTML et CSS. Chaque fiche liste les variables et les actions dans l'ordre. La recherche parcourt ces textes.
-
-## Structure
-
-- `app.py` : application, cookies, en-têtes, envoi et téléchargement.
-- `auth/` : connexion, déconnexion, mot de passe.
-- `users/` : espace élève et audit de ses fiches.
-- `moderator/`, `admin/`, `owner/` : modération, comptes, audit du site.
-- `fiches/` : étoiles et commentaires.
-- `info/` : matières, classes, spécialités, liste et recherche.
-- `database/model.py` : comptes, sessions, étoiles, commentaires.
-- `utils/` : chemins, fichiers, droits, recherche, audits.
-- `templates/`, `static/` : pages, style, scripts.
-- `matiere/`, `uploads/` : fiches.
-- `init_users.py`, `make_structure.py`, `init-server.sh`, `clean.sh`.
+La documentation du projet se consulte aussi directement dans `documentation/index.html`.
 
 ## Gestion des comptes
 
@@ -106,14 +67,63 @@ sh deploy/deployer-revision.sh /chemin/du/depot-git-serveur SHA_COMPLET
 
 Réserve l’accès Docker et les droits sur la configuration de production à l’opérateur. Les développeurs poussent leurs branches vers le dépôt de travail du serveur. Le flux de validation du site utilise les comptes du site.
 
-### Installation et déclenchement via GitHub
+### Installer Docker sur le serveur
 
-Pour la première installation, place une copie de confiance de l’application, de `compose.yaml` et du dossier `deploy/` sur le serveur de production. Une fois Docker Engine et Compose installés, construis et lance cette version de démarrage depuis cette copie.
+Sur un serveur Debian ou Ubuntu, installe Docker Engine et le plugin Compose depuis le dépôt APT officiel. Si une ancienne installation est déjà présente, consulte la liste des paquets incompatibles dans le guide de ta distribution avant de modifier les paquets du serveur. [Guide Debian](https://docs.docker.com/engine/install/debian/) · [Guide Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+
+Enregistre le dépôt officiel avec les commandes suivantes. Le premier bloc s’arrête si le système n’est pas Debian ou Ubuntu.
 
 ```sh
-docker build --tag sharing-revisions-notes-site-local:initial .
-docker compose up -d --wait --pull never
+(
+  set -eu
+  . /etc/os-release
+  case "$ID" in
+    debian) distribution=debian; version=${VERSION_CODENAME:?} ;;
+    ubuntu) distribution=ubuntu; version=${UBUNTU_CODENAME:-${VERSION_CODENAME:?}} ;;
+    *) echo "Utilise le guide Docker de ta distribution." >&2; exit 1 ;;
+  esac
+
+  sudo apt update
+  sudo apt install ca-certificates curl
+  sudo install -m 0755 -d /etc/apt/keyrings
+  sudo curl -fsSL "https://download.docker.com/linux/$distribution/gpg" \
+    -o /etc/apt/keyrings/docker.asc
+  sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+  architecture=$(dpkg --print-architecture)
+  printf 'Types: deb\nURIs: https://download.docker.com/linux/%s\nSuites: %s\nComponents: stable\nArchitectures: %s\nSigned-By: /etc/apt/keyrings/docker.asc\n' \
+    "$distribution" "$version" "$architecture" |
+    sudo tee /etc/apt/sources.list.d/docker.sources > /dev/null
+)
 ```
+
+Une fois ce bloc terminé avec succès, installe les paquets, démarre Docker et vérifie aussi la disponibilité de Compose.
+
+```sh
+sudo apt update
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo docker run --rm hello-world
+sudo docker compose version
+```
+
+Les commandes de démarrage ci-dessous supposent que le compte de l’opérateur a déjà accès à Docker. Pour une installation manuelle avec un compte administrateur, tu peux les préfixer avec `sudo`. L’exécution via GitHub Actions utilise le compte de déploiement configuré sur le serveur.
+
+### Démarrer le site avec Docker Compose
+
+Pour une installation neuve, récupère le dépôt sur le serveur. Pour un site existant, utilise plutôt la procédure [Reprendre un ancien site](#reprendre-un-ancien-site) avant de démarrer le service.
+
+```sh
+git clone git@github.com:Python-Nath/sharing-revisions-notes-site.git
+cd sharing-revisions-notes-site
+docker build --tag sharing-revisions-notes-site-local:initial .
+docker compose run --rm --no-deps site flask --app app creer-proprietaire
+docker compose up -d --wait --pull never
+docker compose ps
+curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
+```
+
+### Déclencher un déploiement depuis GitHub
 
 Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur lit le code depuis son propre dépôt Git, vérifie les approbations dans le conteneur actif, construit l’image et lance les tests avant de remplacer le conteneur.
 
@@ -123,8 +133,33 @@ Crée une clé de déploiement dédiée. Dans `authorized_keys` du compte de dé
 restrict,command="sh /chemin/de/confiance/deploy/ssh-deploiement.sh /chemin/du/depot-git-serveur" ssh-ed25519 CLE_PUBLIQUE
 ```
 
-Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Lance **Déploiement Docker du site** sur `main` avec le SHA approuvé.
+Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Récupère le code dans le dépôt de travail du serveur avec `git fetch origin main`, soumets le SHA dans le site et recueille les approbations. Lance ensuite **Déploiement Docker du site** sur `main` avec ce SHA. Le workflow **Tests Docker** construit l’image et vérifie les parcours sur GitHub.
 
-Compose monte trois volumes persistants pour SQLite et la configuration locale, l’arborescence des fiches et les fichiers envoyés. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
+Compose monte un seul volume nommé `instance` dans le dossier `/app/instance`. La base et la clé de session locale y sont conservées lors du remplacement du conteneur. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
 
 Les versions locales validées sont étiquetées `sharing-revisions-notes-site-local:SHA_COMPLET`. Pour recréer un conteneur après ce déploiement, utilise le même `SITE_IMAGE` pour conserver la révision choisie.
+
+
+### Reprendre un ancien site
+
+1. Sur le serveur, arrête les écritures sur l’ancien site. Prépare une copie de sauvegarde cohérente hors du nouveau dépôt. Elle contient `instance/users.db` (ou la base personnalisée, copiée sous ce nom), `matiere/`, `uploads/` et, s’ils existent, `instance/site_status.json` et `contact_message/`. Le compte du conteneur, UID 10001, doit pouvoir lire les fichiers de la sauvegarde.
+2. Clone le dépôt récent dans un nouveau dossier et construis l’image. Avec un volume Docker neuf et le service arrêté, lance ces commandes depuis ce dossier. Remplace la valeur de `ancienne_copie` par le chemin absolu de la sauvegarde.
+
+```sh
+ancienne_copie=/chemin/absolu/vers/sauvegarde
+docker build --tag sharing-revisions-notes-site-local:initial .
+docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
+  python database/restore_legacy.py /ancien/instance/users.db /app/instance/users.db
+docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
+  flask --app app importer-ancien-site /ancien
+docker compose up -d --wait --pull never
+docker compose ps
+```
+
+3. Vérifie la connexion avec un compte existant, ouvre une ancienne fiche et télécharge son document. Vérifie aussi les commentaires et l’audit. Les sessions peuvent demander une nouvelle connexion si une nouvelle clé JWT a été générée. Avec le port 8000 déjà pris, utilise un port temporaire dans `.env`, par exemple `SITE_PORT=8001`, avant de changer la cible du proxy.
+
+La restauration refuse d’écraser une base. Si l’import signale un document manquant ou des métadonnées invalides, corrige une copie de la sauvegarde et relance uniquement la commande d’import. L’import conserve les sources et ignore les fiches déjà reprises.
+
+### Sauvegarde et retour en arrière
+
+Conserve une copie du dossier de données du volume Docker pendant un arrêt du service ou utilise l’API de sauvegarde SQLite. Garde aussi la version Docker déployée et la configuration du proxy. Pour revenir à l’installation précédente après une migration, repointe le proxy vers l’ancien service et redémarre celui-ci à partir de ses données sauvegardées. Les écritures effectuées dans le nouveau service après la bascule nécessitent une reprise séparée.

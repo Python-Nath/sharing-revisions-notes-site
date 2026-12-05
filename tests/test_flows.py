@@ -18,20 +18,15 @@ os.chdir(_RACINE)
 
 # Réglages posés avant l'import de l'application, qui lit l'environnement au démarrage.
 _BASE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-_ETAT = tempfile.NamedTemporaryFile(suffix=".json", delete=False)
 os.environ["DATABASE_URI"] = "sqlite:///" + _BASE.name
 os.environ["JWT_SECRET_KEY"] = "cle-de-test-uniquement-pour-ce-projet"
 os.environ["LOGIN_MAX_ATTEMPTS"] = "30"
-os.environ["SITE_STATUS_PATH"] = _ETAT.name
 
 from werkzeug.security import generate_password_hash
 
 from app import app
 from auth.routes import _ATTEMPTS
-from database.model import User, db
-
-
-RESIDUS = []
+from database.model import Sheet, User, db
 
 
 def verifier(condition, message):
@@ -39,19 +34,9 @@ def verifier(condition, message):
         raise AssertionError(message)
 
 
-def suivre(chemin):
-    RESIDUS.append(Path(chemin))
-
-
 def nettoyer():
-    for chemin in RESIDUS:
-        if chemin.is_file():
-            chemin.unlink()
-    if os.path.exists(_BASE.name):
-        os.remove(_BASE.name)
-    for chemin in (Path(_ETAT.name), Path(_ETAT.name).with_suffix(".tmp")):
-        if chemin.is_file():
-            chemin.unlink()
+    _BASE.close()
+    Path(_BASE.name).unlink(missing_ok=True)
 
 
 def csrf(client):
@@ -117,8 +102,6 @@ def verifier_social(client_owner):
     verifier(envoi.status_code == 201, f"fiche sociale refusée : {envoi.get_json()}")
     meta = envoi.get_json()["metadata"]
     file_id = meta["id"]
-    suivre(Path("matiere/Mathematiques/1ere/specialite") / f"{file_id}.json")
-    suivre(Path("uploads") / meta["filename"])
 
     anonyme_etoile = anonyme.post(f"/fiches/{file_id}/etoile")
     verifier(anonyme_etoile.status_code == 401, "une étoile anonyme a été acceptée")
@@ -379,7 +362,7 @@ def verifier_social(client_owner):
     source = Path("static/common.js").read_text(encoding="utf-8")
     verifier("window.location.reload()" in source, "la suppression ne recharge pas la page")
     script_install = Path("init-server.sh").read_text(encoding="utf-8")
-    for variable in ("JWT_SECRET_KEY", "JWT_COOKIE_SECURE", "DATABASE_URI", "LOGIN_MAX_ATTEMPTS", "SITE_STATUS_PATH"):
+    for variable in ("JWT_SECRET_KEY", "JWT_COOKIE_SECURE", "DATABASE_URI", "LOGIN_MAX_ATTEMPTS", "SITE_DATA_DIR"):
         verifier(variable in script_install, f"{variable} absent du script d'installation")
 
 
@@ -402,8 +385,6 @@ def verifier_droits():
     verifier(envoi.status_code == 201, envoi.get_json())
     meta = envoi.get_json()["metadata"]
     file_id = meta["id"]
-    suivre(Path("matiere/Mathematiques/1ere/specialite") / f"{file_id}.json")
-    suivre(Path("uploads") / meta["filename"])
     verifier(meta["author"] == "moderateur", "l'auteur annoncé par le formulaire a été accepté")
 
     entree = eleve.post(
@@ -434,7 +415,8 @@ def verifier_droits():
 
     retrait = modo.delete(f"/moderator/dashboard/delete/{file_id}", headers=entete_modo)
     verifier(retrait.status_code == 200, retrait.get_json())
-    verifier(not (Path("uploads") / meta["filename"]).exists(), "la fiche de l'équipe est restée")
+    with app.app_context():
+        verifier(db.session.get(Sheet, file_id) is None, "la fiche supprimée est restée en base")
 
 
 def verifier_mot_de_passe():
@@ -585,8 +567,6 @@ def scenario():
     verifier(envoi.status_code == 201, f"publication refusée : {envoi.get_json()}")
     meta = envoi.get_json()["metadata"]
     file_id = meta["id"]
-    suivre(Path("matiere/Mathematiques/1ere/specialite") / f"{file_id}.json")
-    suivre(Path("uploads") / meta["filename"])
     verifier(meta["author"] == "eleve", "l'auteur du formulaire a été accepté")
 
     liste = client.get("/info/files/Mathematiques/1ere/specialite")
@@ -615,19 +595,11 @@ def scenario():
 
     suppression = client.delete(f"/users/dashboard/delete/{file_id}", headers=entete)
     verifier(suppression.status_code == 200, f"suppression refusée : {suppression.get_json()}")
-    verifier(not (Path("uploads") / meta["filename"]).exists(), "le fichier est resté sur le disque")
+    with app.app_context():
+        verifier(db.session.get(Sheet, file_id) is None, "le fichier supprimé est resté en base")
 
-    piege_id = str(uuid.uuid4())
-    piege = Path("matiere/Mathematiques/1ere/specialite") / f"{piege_id}.json"
-    suivre(piege)
-    piege.write_text(
-        '{"id":"%s","title":"piege","author":"eleve","desc":"x",'
-        '"filename":"../secret.txt","original_filename":"secret.txt",'
-        '"matiere":"Mathematiques","classe":"1ere","specialite":"specialite"}' % piege_id,
-        encoding="utf-8",
-    )
-    fuite = client.get(f"/download/Mathematiques/1ere/specialite/{piege_id}")
-    verifier(fuite.status_code == 404, "un nom de fichier relatif a été accepté")
+    inconnue = client.get(f"/download/Mathematiques/1ere/specialite/{uuid.uuid4()}")
+    verifier(inconnue.status_code == 404, "une fiche inconnue est téléchargeable")
 
     entete_modo = connecter(client, "moderateur", "MotDePasse-Test-9")
     ban_admin = client.post(f"/moderator/dashboard/ban/{admin_id}", headers=entete_modo)
@@ -867,10 +839,50 @@ def verifier_comptes_et_signalements():
     verifier(cli.invoke(args=command).exit_code != 0, "révision de l’auteur retiré encore déployable")
 
 
+def verifier_import_historique():
+    import json
+    from database.migration import import_legacy
+    from database.model import SiteSetting
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        course = root / "matiere" / "Maths-Demo" / "1ere" / "specialite"
+        course.mkdir(parents=True)
+        uploads = root / "uploads"
+        uploads.mkdir()
+        (root / "instance").mkdir()
+        identifier = str(uuid.uuid4())
+        stored = identifier + "_ancien.pdf"
+        path = course / (identifier + ".json")
+        meta = {
+            "id": identifier, "filename": stored, "original_filename": "ancien.pdf",
+            "title": "Ancienne fiche", "author": "eleve", "desc": "Import",
+            "matiere": "Maths-Demo", "classe": "1ere", "specialite": "specialite",
+        }
+        path.write_text(json.dumps(meta), encoding="utf-8")
+        (uploads / stored).write_bytes(b"contenu historique")
+        with app.app_context():
+            verifier(import_legacy(root) == 1, "fiche historique absente")
+            verifier(import_legacy(root) == 0, "réimport non idempotent")
+            sheet = db.session.get(Sheet, identifier)
+            verifier(sheet is not None and sheet.owner_id is not None, "auteur historique perdu")
+            verifier(path.is_file() and (uploads / stored).is_file(), "la source a été modifiée")
+            db.session.delete(db.session.get(SiteSetting, "suspension"))
+            db.session.commit()
+            (root / "instance/site_status.json").write_text(json.dumps({
+                "suspended": False, "since": None, "by": "ancien",
+            }), encoding="utf-8")
+            import_legacy(root)
+            verifier(db.session.get(SiteSetting, "suspension").value["by"] == "ancien", "état historique perdu")
+        response = app.test_client().get(f"/download/Maths-Demo/1ere/specialite/{identifier}")
+        verifier(response.status_code == 200 and response.data == b"contenu historique", "document importé illisible")
+
+
 if __name__ == "__main__":
     try:
         scenario()
         verifier_comptes_et_signalements()
+        verifier_import_historique()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

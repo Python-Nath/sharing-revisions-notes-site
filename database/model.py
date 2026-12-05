@@ -143,3 +143,33 @@ class CodeApproval(db.Model):
 
     revision = db.Column(db.String(40), db.ForeignKey("code_proposal.revision"), primary_key=True)
     reviewer_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
+
+
+class Course(db.Model):
+    """Catégorie disponible, même quand elle ne contient aucune fiche."""
+
+    subject = db.Column(db.String(100), primary_key=True)
+    school_class = db.Column(db.String(100), primary_key=True)
+    speciality = db.Column(db.String(100), primary_key=True)
+
+
+class Sheet(db.Model):
+    """Fiche et document conservés dans la même transaction SQLite."""
+
+    id = db.Column(db.String(36), primary_key=True)
+    owner_id = db.Column(db.String(36), db.ForeignKey("users.id"), index=True)
+    subject = db.Column(db.String(100), nullable=False)
+    school_class = db.Column(db.String(100), nullable=False)
+    speciality = db.Column(db.String(100), nullable=False)
+    metadata_json = db.Column(db.JSON, nullable=False)
+    size = db.Column(db.Integer, nullable=False)
+    body = db.deferred(db.Column(db.LargeBinary, nullable=False))
+    updated_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now(), onupdate=db.func.now())
+    __table_args__ = (
+        db.Index("ix_sheet_course", "subject", "school_class", "speciality"),
+    )
+
+
+class SiteSetting(db.Model):
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.JSON, nullable=False)

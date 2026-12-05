@@ -208,10 +208,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const zoneStockage = vider("zone-stockage");
     zoneStockage.append(
       carte("Fichiers envoyés", octets(stockage.uploads_octets), detailOctets(stockage.uploads_octets) + " · " + nombre(stockage.uploads_fichiers) + " fichiers"),
-      carte("Fiches (JSON)", octets(stockage.matiere_octets), detailOctets(stockage.matiere_octets) + " · " + nombre(stockage.matiere_fichiers) + " fichiers"),
-      carte("Base des comptes", octets(stockage.base_octets), detailOctets(stockage.base_octets)),
-      carte("Dossier instance", octets(stockage.instance_octets), detailOctets(stockage.instance_octets)),
-      carte("Orphelins", octets(stockage.orphelins_octets), nombre(stockage.orphelins) + " fichiers sans fiche"),
+      carte("Fiches", nombre(stockage.matiere_fichiers), "Fiches enregistrées"),
+      carte("Base SQLite", octets(stockage.base_octets), detailOctets(stockage.base_octets)),
+      carte("Dossier des données", octets(stockage.instance_octets), detailOctets(stockage.instance_octets)),
       carte("Disque utilisé", pourcent(stockage.disque_utilise_octets, stockage.disque_total_octets), octets(stockage.disque_utilise_octets) + " sur " + octets(stockage.disque_total_octets)),
       carte("Disque libre", octets(stockage.disque_libre_octets), detailOctets(stockage.disque_libre_octets)),
       carte("Taille max d'un envoi", octets(site.envoi_max_octets), detailOctets(site.envoi_max_octets))

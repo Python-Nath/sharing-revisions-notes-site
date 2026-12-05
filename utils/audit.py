@@ -1,7 +1,6 @@
 """Relevé chiffré du site, pour la page d'audit du propriétaire.
 
-Les comptes viennent de SQLite. Les fiches viennent du disque : c'est la
-source de vérité. Les deux sont comparés pour signaler les écarts.
+Les comptes et les fiches sont stockés dans SQLite.
 """
 
 import shutil
@@ -12,13 +11,10 @@ from pathlib import Path
 from flask import current_app
 from sqlalchemy.engine.url import make_url
 
-from database.model import User
-from utils.dir import child_dir, list_names
+from database.model import Course, Sheet, User
 from utils.etoiles import classement
-from utils.files import read_metadata
-from utils.json_utils import load_json_object
 from utils.presence import resume_sessions, _iso, _maintenant
-from utils.security import EXTENSIONS_AUTORISEES, is_uuid, project_dir, upload_path
+from utils.security import EXTENSIONS_AUTORISEES, is_uuid
 
 
 ORDRE_CLASSE = {"2nd": 0, "1ere": 1, "term": 2}
@@ -76,109 +72,27 @@ def _compte(user):
 
 
 def _parcourir():
-    """Fiches, cours vides et compteurs d'arborescence."""
-    base = project_dir("matiere")
+    """Fiches et catégories vides, sans charger le contenu des documents."""
+    categories = {(row.subject, row.school_class, row.speciality) for row in Course.query}
     fiches = []
-    invalides = 0
-    doublons = defaultdict(int)
-    vides = []
-    classes = 0
-    specialites = 0
-    matieres = list_names(base, "dir")
-
-    for matiere in matieres:
-        dossier_matiere = child_dir(base, matiere)
-        if dossier_matiere is None:
-            continue
-        for classe in list_names(dossier_matiere, "dir"):
-            dossier_classe = child_dir(dossier_matiere, classe)
-            if dossier_classe is None:
-                continue
-            classes += 1
-            for specialite in list_names(dossier_classe, "dir"):
-                dossier = child_dir(dossier_classe, specialite)
-                if dossier is None:
-                    continue
-                specialites += 1
-                jsons = [nom for nom in list_names(dossier, "file") if nom.endswith(".json")]
-                if not jsons:
-                    vides.append({
-                        "matiere": matiere,
-                        "classe": classe,
-                        "specialite": specialite,
-                    })
-                for nom in jsons:
-                    file_id = nom[: -len(".json")]
-                    if not is_uuid(file_id):
-                        invalides += 1
-                        continue
-                    chemin_json = dossier / nom
-                    meta = read_metadata(chemin_json)
-                    if meta is None or meta.get("id") != file_id:
-                        invalides += 1
-                        continue
-                    doublons[file_id] += 1
-                    stocke = meta.get("filename") if isinstance(meta.get("filename"), str) else ""
-                    chemin_fichier = upload_path(stocke) if stocke else None
-                    present = (
-                        chemin_fichier is not None
-                        and chemin_fichier.is_file()
-                        and not chemin_fichier.is_symlink()
-                    )
-                    try:
-                        octets = chemin_fichier.stat().st_size if present else 0
-                        horodatage = chemin_fichier.stat().st_mtime if present else chemin_json.stat().st_mtime
-                    except OSError:
-                        octets = 0
-                        horodatage = 0
-                    brut = load_json_object(chemin_json) or {}
-                    fiches.append({
-                        "id": file_id,
-                        "titre": brut.get("title") if isinstance(brut.get("title"), str) else "",
-                        "auteur": brut.get("author") if isinstance(brut.get("author"), str) else "",
-                        "matiere": matiere,
-                        "classe": classe,
-                        "specialite": specialite,
-                        "stocke": stocke if present else "",
-                        "present": present,
-                        "octets": octets,
-                        "extension": Path(str(brut.get("original_filename") or stocke)).suffix.lower() or "(aucune)",
-                        "le": _iso(datetime.fromtimestamp(horodatage, timezone.utc).replace(tzinfo=None)) if horodatage else None,
-                    })
-
-    ids_doublons = sum(1 for nombre in doublons.values() if nombre > 1)
+    remplies = set()
+    for sheet in Sheet.query:
+        meta = sheet.metadata_json
+        remplies.add((sheet.subject, sheet.school_class, sheet.speciality))
+        fiches.append({
+            "id": sheet.id, "titre": meta.get("title", ""), "auteur": meta.get("author", ""),
+            "matiere": sheet.subject, "classe": sheet.school_class, "specialite": sheet.speciality,
+            "stocke": meta.get("filename", ""), "present": bool(sheet.size), "octets": sheet.size,
+            "extension": Path(meta.get("original_filename") or "").suffix.lower() or "(aucune)",
+            "le": _iso(sheet.updated_at),
+        })
     return {
-        "matieres": len(matieres),
-        "classes": classes,
-        "specialites": specialites,
-        "fiches": fiches,
-        "invalides": invalides,
-        "doublons": ids_doublons,
-        "vides": vides,
+        "matieres": len({item[0] for item in categories}),
+        "classes": len({item[:2] for item in categories}),
+        "specialites": len(categories),
+        "fiches": fiches, "invalides": 0, "doublons": 0,
+        "vides": [dict(matiere=a, classe=b, specialite=c) for a, b, c in sorted(categories - remplies)],
     }
-
-
-def _mesurer_uploads(references):
-    base = project_dir("uploads")
-    total = 0
-    nombre = 0
-    orphelins = []
-    if not base.is_dir():
-        return 0, 0, 0, []
-    for entree in base.iterdir():
-        if entree.name.startswith(".") or entree.is_symlink() or not entree.is_file():
-            continue
-        try:
-            taille = entree.stat().st_size
-        except OSError:
-            continue
-        nombre += 1
-        total += taille
-        if entree.name not in references:
-            orphelins.append({"nom": entree.name, "octets": taille})
-    orphelins.sort(key=lambda item: item["octets"], reverse=True)
-    octets_orphelins = sum(item["octets"] for item in orphelins)
-    return total, nombre, octets_orphelins, orphelins
 
 
 def collecter_audit():
@@ -251,7 +165,6 @@ def collecter_audit():
     presentes = []
     manquants = 0
     auteurs_inconnus = 0
-    references = set()
 
     for fiche in fiches:
         bloc = par_matiere.setdefault(fiche["matiere"], {"fiches": 0, "octets": 0, "cours": set()})
@@ -264,14 +177,15 @@ def collecter_audit():
         par_extension[fiche["extension"]]["octets"] += fiche["octets"]
         if fiche["present"]:
             presentes.append(fiche)
-            references.add(fiche["stocke"])
         else:
             manquants += 1
         if fiche["auteur"] not in auteurs:
             auteurs_inconnus += 1
 
-    uploads_octets, uploads_fichiers, orphelins_octets, orphelins = _mesurer_uploads(references)
-    matiere_octets, matiere_fichiers = _taille_dossier(project_dir("matiere"))
+    uploads_octets = sum(fiche["octets"] for fiche in fiches)
+    uploads_fichiers = len(presentes)
+    orphelins_octets, orphelins = 0, []
+    matiere_octets, matiere_fichiers = 0, len(fiches)
     instance = Path(current_app.instance_path)
     instance_octets, _instance_fichiers = _taille_dossier(instance)
     try:

@@ -29,7 +29,7 @@ ajouter(
   "Le site en une minute",
   "Partage de fiches entre élèves",
   "Des élèves déposent des fiches de révision. Les autres les retrouvent par matière, classe et spécialité, puis les téléchargent.",
-  "Le programme est une application Flask. Les comptes sont dans une base SQLite. Les fiches elles-mêmes sont des fichiers : le document dans uploads/, sa description dans matiere/.\n\nQuatre rôles existent : élève, modérateur, administrateur, propriétaire. Il ne peut y avoir qu'un seul propriétaire.\n\nLes pages sont en HTML. Le JavaScript construit les listes et envoie les formulaires. Le CSS donne l'apparence papier et encre.\n\nLes actions d'un compte ou d'une fiche sont dans un menu, pas sur une rangée de boutons. La recherche de fiches et de comptes filtre pendant la saisie. L'audit du propriétaire s'ouvre sur des graphiques. Le pied de page mène aux mentions, à la confidentialité, aux cookies et aux licences.\n\nLes panneaux, les cartes, les menus et les onglets entrent en douceur. Poser une étoile la fait grossir un instant. Si le système demande moins de mouvement, ces animations sont coupées."
+  "Le programme est une application Flask. SQLite stocke les comptes, le catalogue, les fiches et leurs documents. Docker utilise un seul volume de données.\n\nQuatre rôles existent : élève, modérateur, administrateur, propriétaire. Il ne peut y avoir qu'un seul propriétaire.\n\nLes pages sont en HTML. Le JavaScript construit les listes et envoie les formulaires. Le CSS donne l'apparence papier et encre.\n\nLes actions d'un compte ou d'une fiche sont dans un menu, pas sur une rangée de boutons. La recherche de fiches et de comptes filtre pendant la saisie. L'audit du propriétaire s'ouvre sur des graphiques. Le pied de page mène aux mentions, à la confidentialité, aux cookies et aux licences.\n\nLes panneaux, les cartes, les menus et les onglets entrent en douceur. Poser une étoile la fait grossir un instant. Si le système demande moins de mouvement, ces animations sont coupées."
 );
 
 ajouter(
@@ -47,9 +47,9 @@ ajouter(
   "Présentation",
   "données",
   "Où vivent les fiches",
-  "matiere/ et uploads/",
-  "Le disque est la source de vérité. La base ne garde qu'un rappel pour les tableaux de bord.",
-  "Une fiche a un identifiant UUID. Son JSON est dans matiere/matière/classe/spécialité/identifiant.json. Le fichier envoyé est dans uploads/, sous le nom identifiant_nom-sûr.\n\nLe compte retient la liste de ses envois et de ses téléchargements. Quand on modifie une fiche, ce rappel est mis à jour. Quand on la supprime, le JSON, le fichier, les étoiles et les commentaires partent ensemble.\n\nLes étoiles et les commentaires sont des lignes SQLite, pas des champs du JSON."
+  "instance/users.db",
+  "SQLite est la source de vérité pour les fiches et leurs fichiers.",
+  "Une fiche a un identifiant UUID. La base conserve sa catégorie, ses métadonnées et le document. Le téléchargement vérifie le cours et utilise un nom nettoyé. La procédure de reprise des anciens dossiers matiere/ et uploads/ figure dans le README."
 );
 
 ajouter(
@@ -59,7 +59,7 @@ ajouter(
   "Une fiche, de l'envoi au retrait",
   "publier, lire, étoiler, commenter, corriger, supprimer",
   "Voici le chemin complet, avec le rôle de chaque langage.",
-  "1. L'élève choisit un cours dans le menu HTML, rempli par le JavaScript à partir des dossiers.\n2. Il envoie le formulaire. Python vérifie le type de fichier, le titre, la description et le chemin, puis écrit le disque et la base.\n3. La carte s'affiche. Le bouton étoile parle à Python. Un compte connecté peut poser ou retirer sa seule étoile.\n4. Un compte connecté peut commenter. Il choisit : tous les élèves, seulement l'équipe, ou les deux.\n5. L'auteur de la fiche, un modérateur, un administrateur ou le propriétaire peut suivre ce commentaire. Après avoir enregistré une modification de la fiche, cette personne peut le retirer.\n6. Supprimer recharge la page, pour que le lien de téléchargement disparaisse en même temps que le fichier."
+  "1. L'élève choisit un cours dans le menu HTML, rempli par le JavaScript à partir du catalogue SQLite.\n2. Il envoie le formulaire. Python vérifie le type de fichier, le titre, la description et le chemin, puis écrit la fiche et le document dans SQLite.\n3. La carte s'affiche. Le bouton étoile parle à Python. Un compte connecté peut poser ou retirer sa seule étoile.\n4. Un compte connecté peut commenter. Il choisit : tous les élèves, seulement l'équipe, ou les deux.\n5. L'auteur de la fiche, un modérateur, un administrateur ou le propriétaire peut suivre ce commentaire. Après avoir enregistré une modification de la fiche, cette personne peut le retirer.\n6. Supprimer recharge la page, pour que le lien de téléchargement disparaisse en même temps que le fichier."
 );
 
 ajouter(

@@ -11,10 +11,9 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from auth.routes import login_succeeded
-from database.model import Presence, User, db
+from database.model import Presence, Sheet, User, db
 
 from utils.access import can_moderate, require_roles, require_user, set_ban, set_role
-from utils.dir import find_metadata_path
 from utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from utils.http import error_response
 from utils.recherche import chercher_comptes
@@ -92,7 +91,7 @@ def modify_file(file_id):
     owner, owner_error = owner_of(file_id)
     if owner_error:
         return owner_error
-    metadata = read_metadata(find_metadata_path(file_id))
+    metadata = read_metadata(file_id)
     if metadata is None:
         return error_response("Fiche introuvable", 404)
     return render_template(
@@ -203,6 +202,9 @@ def compte_formulaire(user_id=None):
     account.name = name
     account.surname = surname
     account.username = username
+    if identity_changed:
+        for sheet in Sheet.query.filter_by(owner_id=account.id):
+            sheet.metadata_json = {**sheet.metadata_json, "author": username}
     if password:
         account.password = generate_password_hash(password)
         account.must_change_password = True

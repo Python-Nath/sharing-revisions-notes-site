@@ -392,18 +392,6 @@ ajouter("python", "utils/http.py", "fonction", "redirect_to_login", "redirect_to
   "Envoie vers la page de connexion.",
   "Le paramètre next reprend la page demandée, après nettoyage.");
 
-ajouter("python", "utils/dir.py", "fonction", "list_names", "list_names(dossier, sorte)",
-  "Liste les enfants d'un dossier de cours.",
-  "sorte vaut dir ou file. Les fichiers cachés et les liens symboliques sont ignorés. Le dossier doit rester sous matiere/.");
-
-ajouter("python", "utils/dir.py", "fonction", "child_dir", "child_dir(parent, nom)",
-  "Ouvre un sous-dossier direct.",
-  "None si le nom est invalide, absent, ou s'il sort de l'arborescence.");
-
-ajouter("python", "utils/dir.py", "fonction", "find_metadata_path", "find_metadata_path(identifiant)",
-  "Retrouve le JSON d'une fiche.",
-  "S'il existe deux fichiers pour le même identifiant, retourne None.");
-
 ajouter("python", "utils/json_utils.py", "fonction", "load_json_object", "load_json_object(chemin)",
   "Lit un objet JSON.",
   "None si le fichier est illisible ou n'est pas un objet.");
@@ -855,3 +843,12 @@ ajouter("python", "owner/routes.py", "fonction", "developers_page", "developers_
 ajouter("python", "utils/code_reviews.py", "fonction", "review_status", "review_status(proposal)",
   "Calcule si une révision est approuvée sur le serveur.",
   "Compte les développeurs actifs, puis les approbations distinctes toujours valides, en excluant l’auteur. La commande Flask de déploiement consulte ce statut.");
+
+
+ajouter("python", "database/migration.py", "fonction", "seed_courses", "seed_courses()",
+  "Insère le catalogue des cours dans SQLite au démarrage.",
+  "Lit database/courses.json puis ajoute les catégories qui manquent. Les catégories existantes sont conservées.");
+
+ajouter("python", "database/migration.py", "fonction", "import_legacy", "import_legacy(root)",
+  "Reprend les anciennes fiches et les documents dans la base SQLite.",
+  "Lit une copie historique en consultation, valide les identifiants, les catégories et les chemins, puis enregistre les documents et leurs métadonnées. Le réimport ignore les fiches déjà présentes.");

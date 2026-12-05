@@ -1,22 +1,19 @@
 """Interrupteur du site, réservé au propriétaire.
 
-L'état tient dans instance/site_status.json (ou SITE_STATUS_PATH pour les tests).
+L’état de suspension est enregistré dans SQLite.
 Tant que le site est suspendu, seul le propriétaire passe. La connexion reste
 ouverte pour qu'il puisse revenir réactiver.
 """
 
-import json
-import os
 from datetime import datetime, timezone
-from pathlib import Path
-from threading import Lock
 
 from flask import jsonify, render_template, request
+from sqlalchemy.dialects.sqlite import insert
 
+from database.model import SiteSetting, db
 from utils.http import wants_html
 
 
-_VERROU = Lock()
 _ENDPOINTS_OUVERTS = {
     "auth.login",
     "auth.login_page",
@@ -28,61 +25,30 @@ _ENDPOINTS_OUVERTS = {
 }
 
 
-def _chemin():
-    force = os.environ.get("SITE_STATUS_PATH")
-    if force:
-        return Path(force)
-    dossier = Path("instance")
-    dossier.mkdir(exist_ok=True)
-    return dossier / "site_status.json"
-
-
 def _ouvert():
     return {"suspended": False, "since": None, "by": None}
 
 
 def lire_etat():
-    """État courant. Un fichier absent veut dire : le site est ouvert."""
-    chemin = _chemin()
-    if not chemin.is_file():
-        return _ouvert()
-    try:
-        data = json.loads(chemin.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError, UnicodeError):
-        return _ouvert()
-    if not isinstance(data, dict):
-        return _ouvert()
-    return {
-        "suspended": bool(data.get("suspended")),
-        "since": data.get("since") if isinstance(data.get("since"), str) else None,
-        "by": data.get("by") if isinstance(data.get("by"), str) else None,
-    }
+    row = db.session.get(SiteSetting, "suspension")
+    return row.value if row is not None else _ouvert()
 
 
 def definir_suspension(suspendu, username):
-    """Pose ou retire la suspension. Une seconde suspension ne change pas la date."""
-    with _VERROU:
-        actuel = lire_etat()
-        if suspendu and actuel["suspended"]:
-            return actuel
-        if suspendu:
-            etat = {
-                "suspended": True,
-                "since": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-                "by": username or "",
-            }
-        else:
-            etat = _ouvert()
-        chemin = _chemin()
-        chemin.parent.mkdir(exist_ok=True)
-        temporaire = chemin.with_suffix(".tmp")
-        temporaire.write_text(json.dumps(etat), encoding="utf-8")
-        try:
-            os.chmod(temporaire, 0o600)
-        except OSError:
-            pass
-        temporaire.replace(chemin)
-        return etat
+    actuel = lire_etat()
+    if suspendu and actuel["suspended"]:
+        return actuel
+    etat = _ouvert()
+    if suspendu:
+        etat = {
+            "suspended": True,
+            "since": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "by": username or "",
+        }
+    statement = insert(SiteSetting).values(key="suspension", value=etat)
+    db.session.execute(statement.on_conflict_do_update(index_elements=["key"], set_={"value": etat}))
+    db.session.commit()
+    return etat
 
 
 def _date_lisible(iso):
