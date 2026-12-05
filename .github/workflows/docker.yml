@@ -1,0 +1,45 @@
+name: Déploiement Docker du site
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: SHA complet de la révision déjà approuvée sur le serveur
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: production-notes
+  cancel-in-progress: false
+
+jobs:
+  deployer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Déployer la révision approuvée
+        shell: bash
+        env:
+          REVISION: ${{ inputs.revision }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          : "${DEPLOY_SSH_KEY:?Clé de déploiement absente}"
+          : "${DEPLOY_KNOWN_HOSTS:?Empreinte SSH du serveur absente}"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o ConnectTimeout=10 \
+            -i "$ssh_dir/key" -l "$DEPLOY_USER" "$DEPLOY_HOST" "$REVISION"
