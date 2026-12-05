@@ -337,9 +337,6 @@ completer("fiches/routes.py", "_connecte", [
 completer("auth/routes.py", "_max_attempts", [
   ["os.environ LOGIN_MAX_ATTEMPTS", "Texte de la variable d'environnement. Défaut 8. Si ce n'est pas un entier, la fonction renvoie 8. Le résultat est au moins 1."]
 ]);
-completer("make_structure.py", "main", [
-  ["STRUCTURE", "Dictionnaire du fichier : classe, puis matière, puis liste de spécialités. main le passe à make_structure."]
-]);
 completer("static/common.js", "choixComplet", [
   ["etat", "Objet { matiere, classe, specialite } tenu par monterSelecteur. Une chaîne vide signifie pas encore choisi."],
   ["retour", "Null si l'un des trois est vide. Sinon l'objet état, recopié par l'usage qui suit."]

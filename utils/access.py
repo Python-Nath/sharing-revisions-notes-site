@@ -8,7 +8,7 @@ from flask import jsonify, redirect, request
 from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 
 from database.model import User, db
-from utils.http import error_response, wants_html
+from utils.http import error_response, safe_next_url, wants_html
 from utils.security import is_uuid
 
 
@@ -58,9 +58,7 @@ def chemin_autorise(role, chemin):
     Les pages publiques restent ouvertes à tout le monde. Les espaces
     /users, /moderator, /admin et /owner sont séparés.
     """
-    if not isinstance(chemin, str) or not chemin.startswith("/") or chemin.startswith("//"):
-        return False
-    if any(caractere in chemin for caractere in ("\\", "\x00", "\r", "\n", " ")):
+    if safe_next_url(chemin, None) is None:
         return False
     if chemin.startswith("/owner"):
         return role == "owner"

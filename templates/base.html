@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="{{ theme_actif }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,10 @@
   <!-- Le lien d'évitement sert à sauter le menu au clavier. -->
   <a class="passer" href="#contenu">Aller au contenu</a>
   <header class="barre">
-    <a class="marque" href="/accueil">Fiches</a>
+    <a class="marque" href="/accueil">
+      <span class="marque-icone" aria-hidden="true"></span>
+      Fiches
+    </a>
     <nav class="menu" aria-label="Navigation">
       <a href="/accueil">Accueil</a>
       <a href="{{ url_for('contact.contact_page') }}">Signaler un problème</a>

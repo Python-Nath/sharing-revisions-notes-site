@@ -4,41 +4,13 @@
   <section class="intro">
     <h1>{{ titre }}</h1>
     <p>Bonjour {{ profil.name }} {{ profil.surname }}.</p>
-    <details class="menu-liste">
-      <summary>Menu</summary>
-      <div class="menu-panneau">
-        <a href="{{ comptes_url }}">Gérer les comptes</a>
-        <a href="/accueil">Voir l'accueil</a>
-      </div>
-    </details>
+    <a class="bouton bouton-secondaire" href="{{ comptes_url }}">Gérer les comptes</a>
   </section>
 
-  <section class="panneau">
-    <h2>Rechercher une fiche</h2>
-    <p class="note">Titre, description, auteur, fichier ou nombre d'étoiles. La liste suit la saisie. Le cours se choisit dans le menu.</p>
-    <form id="form-recherche" class="recherche">
-      <label class="champ">Texte
-        <input type="search" name="q" maxlength="120" autocomplete="off">
-      </label>
-      <label class="champ">Auteur
-        <input type="text" name="auteur" maxlength="80" autocomplete="off">
-      </label>
-      <label class="champ">Étoiles minimum
-        <input type="number" name="etoiles_min" min="0" max="1000000" inputmode="numeric">
-      </label>
-    </form>
-    <div id="resultats" class="liste"></div>
-  </section>
-
-  <section class="panneau">
-    <h2>Choisir un cours</h2>
-    <div id="selecteur" class="selecteur"></div>
-  </section>
-  <p id="statut" class="statut" role="status"></p>
-  <section class="panneau">
-    <h2>Fiches</h2>
-    <div id="fichiers" class="liste"></div>
-  </section>
+  <div class="espace-fiches">
+    {% include "filtres_fiches.html" %}
+    {% include "resultats_fiches.html" %}
+  </div>
   <div id="staff-config" data-prefix="{{ prefix }}" hidden></div>
 {% endblock %}
 {% block scripts %}

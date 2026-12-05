@@ -13,7 +13,8 @@ document.addEventListener("DOMContentLoaded", function () {
       json: {
         actuel: formulaire.actuel.value,
         nouveau: formulaire.nouveau.value,
-        confirmation: formulaire.confirmation.value
+        confirmation: formulaire.confirmation.value,
+        next: config.retour
       }
     }).then(function (reponse) {
       bouton.disabled = false;
@@ -21,7 +22,10 @@ document.addEventListener("DOMContentLoaded", function () {
         afficherStatut("statut", reponse.data.error || "Changement impossible", "erreur");
         return;
       }
-      window.location.assign(reponse.data.home || config.retour || "/accueil");
+      const retour = reponse.data.home || config.retour || "/accueil";
+      window.location.assign(config.obligatoire && reponse.data.theme_a_choisir
+        ? "/auth/parametres?next=" + encodeURIComponent(retour)
+        : retour);
     });
   });
 });

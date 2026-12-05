@@ -20,13 +20,22 @@ document.addEventListener("DOMContentLoaded", function () {
     return td;
   }
 
+  function etiquette(texte, classe) {
+    const td = document.createElement("td");
+    const contenu = document.createElement("span");
+    contenu.className = "compte-etiquette " + classe;
+    contenu.textContent = texte;
+    td.append(contenu);
+    return td;
+  }
+
   function ajouterLigne(compte) {
     const ligne = document.createElement("tr");
     ligne.append(
       cellule((compte.name || "") + " " + (compte.surname || "")),
       cellule(compte.username || ""),
-      cellule(libelleRole(compte.role)),
-      cellule(compte.is_ban ? "Suspendu" : "Actif")
+      etiquette(libelleRole(compte.role), "compte-role-" + compte.role),
+      etiquette(compte.is_ban ? "Suspendu" : "Actif", compte.is_ban ? "compte-suspendu" : "compte-actif")
     );
     const actions = document.createElement("td");
 
@@ -35,11 +44,16 @@ document.addEventListener("DOMContentLoaded", function () {
     } else if (compte.role === "owner") {
       actions.textContent = "Propriétaire";
     } else if ((peutRoles && (proprietaire || compte.role !== "admin")) || compte.role === "user") {
+      const commandes = document.createElement("div");
+      commandes.className = "actions-compte";
+      actions.append(commandes);
       if (peutRoles) {
         const modifier = document.createElement("a");
         modifier.href = prefixe + "/comptes/" + encodeURIComponent(compte.id) + "/modifier";
-        modifier.textContent = "Modifier le compte";
-        actions.append(modifier);
+        modifier.className = "bouton bouton-secondaire";
+        modifier.textContent = "Modifier";
+        modifier.setAttribute("aria-label", "Modifier le compte " + compte.username);
+        commandes.append(modifier);
         const select = document.createElement("select");
         [
           ["user", "Élève"],
@@ -54,10 +68,11 @@ document.addEventListener("DOMContentLoaded", function () {
           if (paire[0] === compte.role) option.selected = true;
           select.append(option);
         });
+        select.setAttribute("aria-label", "Nouveau rôle de " + compte.username);
         const enregistrer = document.createElement("button");
         enregistrer.type = "button";
         enregistrer.className = "bouton bouton-secondaire";
-        enregistrer.textContent = "Changer le rôle";
+        enregistrer.textContent = "Enregistrer";
         enregistrer.addEventListener("click", function () {
           enregistrer.disabled = true;
           api(prefixe + "/dashboard/role/" + encodeURIComponent(compte.id), {
@@ -72,12 +87,20 @@ document.addEventListener("DOMContentLoaded", function () {
             window.location.reload();
           });
         });
+        const choix = document.createElement("details");
+        choix.className = "menu-liste";
+        const resume = document.createElement("summary");
+        resume.textContent = "Changer le rôle";
         const barre = document.createElement("div");
-        barre.className = "ligne-actions";
-        barre.append(select, enregistrer);
-        actions.append(barre);
+        barre.className = "menu-panneau";
+        const formulaireRole = document.createElement("div");
+        formulaireRole.className = "form-role-compte";
+        formulaireRole.append(select, enregistrer);
+        barre.append(formulaireRole);
+        choix.append(resume, barre);
+        commandes.append(choix);
       }
-      {
+      if (peutRoles || compte.role === "user") {
         const suspendre = document.createElement("button");
         suspendre.type = "button";
         suspendre.className = "bouton bouton-danger";
@@ -98,7 +121,7 @@ document.addEventListener("DOMContentLoaded", function () {
             window.location.reload();
           });
         });
-        actions.append(suspendre);
+        commandes.append(suspendre);
       }
     } else {
       actions.textContent = "Aucune action";

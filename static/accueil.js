@@ -4,11 +4,16 @@ document.addEventListener("DOMContentLoaded", function () {
   const fichiers = document.getElementById("fichiers");
   const formulaire = document.getElementById("form-envoi");
   const invite = document.getElementById("invite-connexion");
+  const publication = document.getElementById("publication");
+  const raccourci = document.getElementById("raccourci-publication");
   let choix = null;
+  let chargement = 0;
   let connecte = false;
 
   function afficherZones() {
     const pret = Boolean(choix);
+    publication.hidden = !pret;
+    raccourci.hidden = !(pret && connecte);
     formulaire.hidden = !(pret && connecte);
     invite.hidden = !(pret && !connecte);
   }
@@ -26,13 +31,18 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function chargerFiches() {
+    const ticket = ++chargement;
     fichiers.replaceChildren();
-    if (!choix) return;
+    if (!choix) {
+      fichiers.textContent = "Choisis un cours pour afficher ses fiches.";
+      return;
+    }
     const attente = document.createElement("p");
     attente.className = "vide";
     attente.textContent = "Chargement des fiches…";
     fichiers.append(attente);
     api(cheminCours()).then(function (reponse) {
+      if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
         afficherStatut("statut", reponse.data.error || "Fiches indisponibles", "erreur");

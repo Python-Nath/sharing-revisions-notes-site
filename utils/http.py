@@ -34,7 +34,7 @@ def safe_next_url(value, default="/accueil"):
         return default
     if not value.startswith("/") or value.startswith("//"):
         return default
-    if any(char in value for char in ("\\", "\x00", "\r", "\n", " ")):
+    if "\\" in value or any(ord(char) <= 32 or ord(char) == 127 for char in value):
         return default
     return value
 

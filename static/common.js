@@ -428,6 +428,8 @@ function supprimerFiche(url) {
 /* Recherche de fiches. Le tri suit la frappe et les listes, sans bouton. */
 function monterRechercheFiches(formulaire, zone, actionsPour) {
   if (!formulaire || !zone) return;
+  const fichesCours = document.getElementById("fichiers");
+  const titre = document.getElementById("titre-resultats");
   let delai = 0;
   let serie = 0;
 
@@ -435,7 +437,7 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     const params = new URLSearchParams();
     new FormData(formulaire).forEach(function (valeur, cle) {
       const texte = String(valeur || "").trim();
-      if (!texte || texte === "0") return;
+      if (!texte || (cle === "etoiles_min" && texte === "0")) return;
       params.set(cle, texte);
     });
     return params;
@@ -471,13 +473,21 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
   function lancer() {
     const params = criteres();
     const ticket = ++serie;
-    if (!params.toString()) {
+    const rechercheActive = Boolean(params.toString());
+    zone.hidden = !rechercheActive;
+    if (fichesCours) fichesCours.hidden = rechercheActive;
+    if (titre) titre.textContent = rechercheActive ? "Résultats de la recherche" : "Fiches disponibles";
+    if (!rechercheActive) {
       zone.replaceChildren();
+      zone.removeAttribute("aria-busy");
       afficherStatut("statut", "", "");
       return;
     }
+    zone.textContent = "Recherche en cours…";
+    zone.setAttribute("aria-busy", "true");
     api("/info/recherche?" + params.toString()).then(function (reponse) {
       if (ticket !== serie) return;
+      zone.removeAttribute("aria-busy");
       peindre(reponse);
     });
   }
@@ -491,6 +501,10 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     event.preventDefault();
     window.clearTimeout(delai);
     lancer();
+  });
+  formulaire.addEventListener("reset", function () {
+    window.clearTimeout(delai);
+    delai = window.setTimeout(lancer, 0);
   });
   formulaire.querySelectorAll("input").forEach(function (champ) {
     champ.addEventListener("input", bientot);
@@ -711,7 +725,7 @@ function remplirNavigation() {
       lien.textContent = "Connexion";
       zone.append(lien);
     } else if (compte.must_change_password && window.location.pathname !== "/auth/mot-de-passe") {
-      window.location.assign("/auth/mot-de-passe");
+      window.location.assign("/auth/mot-de-passe?next=" + encodeURIComponent(window.location.pathname + window.location.search));
       return;
     } else {
       const menuCompte = document.createElement("details");
@@ -727,7 +741,10 @@ function remplirNavigation() {
         const motDePasse = document.createElement("a");
         motDePasse.href = "/auth/mot-de-passe";
         motDePasse.textContent = "Mot de passe";
-        panneauCompte.append(espace, motDePasse);
+        const parametres = document.createElement("a");
+        parametres.href = "/auth/parametres";
+        parametres.textContent = "Paramètres";
+        panneauCompte.append(espace, parametres, motDePasse);
         if (compte.developpeur) {
           const signalements = document.createElement("a");
           signalements.href = "/contact/signalements";

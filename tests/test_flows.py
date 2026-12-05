@@ -878,11 +878,37 @@ def verifier_import_historique():
         verifier(response.status_code == 200 and response.data == b"contenu historique", "document importé illisible")
 
 
+def verifier_apparence():
+    client = app.test_client()
+    login = client.post("/auth/login", json={"username": "eleve", "password": "MotDePasse-Test-9"})
+    verifier(login.get_json()["theme_a_choisir"], "un compte existant sans thème doit pouvoir choisir")
+    headers = csrf(client)
+    url = "/auth/parametres"
+    page = client.get(url)
+    verifier("Choisis ton thème" in page.get_data(as_text=True), "choix initial absent")
+    verifier(client.post(url, data={"theme": "nuit"}).status_code == 401, "modification sans CSRF")
+    verifier(client.post(url, data={"theme": "absent"}, headers=headers).status_code == 400, "thème inconnu accepté")
+    choisi = client.post(url, data={"theme": "nuit", "next": "/\t/exemple.invalid"}, headers=headers)
+    verifier(choisi.status_code == 200 and choisi.get_json()["redirect"] == "/users/dashboard", "destination initiale incorrecte")
+    verifier('data-theme="nuit"' in client.get("/accueil").get_data(as_text=True), "thème absent de l’interface")
+    client.post("/auth/logout", headers=headers)
+    verifier('data-theme="papier"' in client.get("/accueil").get_data(as_text=True), "le thème du compte reste actif après déconnexion")
+    headers = connecter(client, "eleve", "MotDePasse-Test-9")
+    verifier(client.get("/auth/me").get_json()["theme"] == "nuit", "préférence non persistée à la connexion")
+    change = client.post(url, data={"theme": "papier"}, headers=headers)
+    verifier(change.status_code == 200 and "redirect" not in change.get_json(), "modification depuis les paramètres impossible")
+    verifier(client.get("/auth/me").get_json()["theme"] == "papier", "Papier ne peut pas être restauré")
+    autre = app.test_client()
+    connecter(autre, "moderateur", "MotDePasse-Test-9")
+    verifier(autre.get("/auth/me").get_json()["theme"] is None, "préférence partagée avec un autre compte")
+
+
 if __name__ == "__main__":
     try:
         scenario()
         verifier_comptes_et_signalements()
         verifier_import_historique()
+        verifier_apparence()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

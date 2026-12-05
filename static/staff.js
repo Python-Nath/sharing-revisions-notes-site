@@ -23,10 +23,15 @@ function demarrer() {
   }
   const fichiers = document.getElementById("fichiers");
   let choix = null;
+  let chargement = 0;
 
   function charger() {
+    const ticket = ++chargement;
     fichiers.replaceChildren();
-    if (!choix) return;
+    if (!choix) {
+      fichiers.textContent = "Choisis un cours pour afficher ses fiches.";
+      return;
+    }
     const attente = document.createElement("p");
     attente.className = "vide";
     attente.textContent = "Chargement des fiches…";
@@ -36,6 +41,7 @@ function demarrer() {
       + encodeURIComponent(choix.classe) + "/"
       + encodeURIComponent(choix.specialite);
     api(url).then(function (reponse) {
+      if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
         afficherStatut("statut", reponse.data.error || "Fiches indisponibles", "erreur");

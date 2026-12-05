@@ -173,3 +173,10 @@ class Sheet(db.Model):
 class SiteSetting(db.Model):
     key = db.Column(db.String(50), primary_key=True)
     value = db.Column(db.JSON, nullable=False)
+
+
+class Appearance(db.Model):
+    """Le thème choisi par un compte, partagé avec ses autres appareils."""
+
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
+    theme = db.Column(db.String(16), nullable=False)

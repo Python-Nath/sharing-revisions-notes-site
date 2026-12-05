@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titre %}{{ "Choisir un thème" if premier_choix else "Paramètres" }} — Fiches de révision{% endblock %}
+{% block contenu %}
+  <div class="page-parametres">
+    <section class="intro">
+      <h1>{{ "Choisis ton thème" if premier_choix else "Paramètres" }}</h1>
+      {% if premier_choix %}<p>Essaie les thèmes et garde celui qui te convient. Tu pourras le modifier dans les paramètres.</p>{% endif %}
+    </section>
+    <section class="panneau panneau-apparence">
+      <form method="post" id="form-apparence">
+        <input type="hidden" name="next" value="{{ retour }}">
+        <fieldset>
+          <legend>Apparence</legend>
+          <div class="choix-themes">
+            {% for identifiant, (nom, description) in themes.items() %}
+              <label class="choix-theme">
+                <input type="radio" name="theme" value="{{ identifiant }}" {% if theme == identifiant %}checked{% endif %}>
+                <span class="theme-vignette" data-theme="{{ identifiant }}" aria-hidden="true">
+                  <span class="vignette-entete"></span>
+                  <span class="vignette-corps"><span class="vignette-filtres"></span><span class="vignette-fiches"><i></i><i></i></span></span>
+                </span>
+                <span class="theme-nom">{{ nom }}</span>
+                <span class="theme-description">{{ description }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="pref-actions">
+          <button class="bouton" type="submit">{{ "Continuer" if premier_choix else "Enregistrer le thème" }}</button>
+          {% if not premier_choix %}<a href="{{ retour }}">Retour à mon espace</a>{% endif %}
+        </div>
+        <p id="statut-apparence" class="statut" role="status"></p>
+      </form>
+    </section>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='apparence.js') }}"></script>
+{% endblock %}

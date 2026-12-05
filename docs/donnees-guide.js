@@ -93,3 +93,8 @@ ajouter("guide", "Gestion du site", "parcours", "Signaler un problème", "Naviga
 ajouter("guide", "Gestion du site", "parcours", "Collaborer sur le code", "Menu du compte → Révisions à déployer",
   "Les développeurs soumettent et approuvent les révisions du dépôt de travail du serveur.",
   "Propose le SHA complet du commit. Un seul développeur actif peut déployer sans approbation. Avec 2 développeurs, il faut 1 approbation. À partir de 3, il en faut 2. L’opérateur vérifie les approbations et déploie l’image du commit exact.");
+
+
+ajouter("guide", "Premiers pas", "préférence", "Choisir un thème", "Menu du compte → Paramètres",
+  "Prévisualise Papier, Azur ou Nuit et enregistre ton choix.",
+  "La première connexion propose de sélectionner un thème après le changement obligatoire du mot de passe, s’il est demandé. Le réglage est associé au compte. Pour le changer, ouvre Paramètres, sélectionne un thème et enregistre.");

@@ -1,0 +1,21 @@
+<aside class="panneau filtres-fiches" aria-label="Filtres des fiches">
+  <section aria-labelledby="titre-cours">
+    <h2 id="titre-cours">Cours</h2>
+    <div id="selecteur" class="selecteur"></div>
+  </section>
+  <section aria-labelledby="titre-recherche">
+    <h2 id="titre-recherche">Rechercher une fiche</h2>
+    <form id="form-recherche" class="recherche">
+      <label class="champ">Texte
+        <input type="search" name="q" placeholder="Titre, description…" maxlength="120" autocomplete="off">
+      </label>
+      <label class="champ">Auteur
+        <input type="text" name="auteur" maxlength="80" autocomplete="off">
+      </label>
+      <label class="champ">Étoiles minimum
+        <input type="number" name="etoiles_min" min="0" max="1000000" inputmode="numeric">
+      </label>
+      <button class="bouton bouton-secondaire" type="reset">Effacer les filtres</button>
+    </form>
+  </section>
+</aside>

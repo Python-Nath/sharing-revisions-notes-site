@@ -4,13 +4,19 @@ document.addEventListener("DOMContentLoaded", function () {
   const config = lireJson("login-config") || { next: "/accueil" };
   const formulaire = document.getElementById("form-login");
 
+  function ouvrirEspace(compte, retour) {
+    if (compte.must_change_password) {
+      window.location.assign("/auth/mot-de-passe?next=" + encodeURIComponent(config.next));
+    } else if (compte.theme_a_choisir === true || compte.theme === null) {
+      window.location.assign("/auth/parametres?next=" + encodeURIComponent(retour));
+    } else {
+      window.location.assign(retour);
+    }
+  }
+
   document.addEventListener("compte-connu", function (event) {
     if (!event.detail) return;
-    if (event.detail.must_change_password) {
-      window.location.assign("/auth/mot-de-passe");
-      return;
-    }
-    window.location.assign(destinationSure(event.detail.role, config.next));
+    ouvrirEspace(event.detail, destinationSure(event.detail.role, config.next));
   });
 
   formulaire.addEventListener("submit", function (event) {
@@ -30,11 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
         afficherStatut("statut", reponse.data.error || "Connexion impossible", "erreur");
         return;
       }
-      if (reponse.data.must_change_password) {
-        window.location.assign("/auth/mot-de-passe");
-        return;
-      }
-      window.location.assign(reponse.data.home || lienEspace(reponse.data.role));
+      ouvrirEspace(reponse.data, reponse.data.home || lienEspace(reponse.data.role));
     });
   });
 });

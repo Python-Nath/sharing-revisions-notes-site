@@ -13,15 +13,17 @@
     </details>
   </section>
 
-  <section class="panneau">
-    <h2>Mes envois</h2>
-    <div id="envoyes" class="liste"></div>
-  </section>
+  <div class="espace-personnel">
+    <section class="panneau">
+      <h2>Mes envois</h2>
+      <div id="envoyes" class="liste"></div>
+    </section>
 
-  <section class="panneau">
-    <h2>Mes téléchargements</h2>
-    <div id="telecharges" class="liste"></div>
-  </section>
+    <section class="panneau">
+      <h2>Mes téléchargements</h2>
+      <div id="telecharges" class="liste"></div>
+    </section>
+  </div>
   <p id="statut" class="statut" role="status"></p>
   <script id="fiches-data" type="application/json">{{ {"envoyes": envoyes, "telecharges": telecharges}|tojson }}</script>
 {% endblock %}

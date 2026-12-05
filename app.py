@@ -156,6 +156,13 @@ def create_app():
             return redirect_to_login()
         return jsonify({"error": "Compte suspendu ou indisponible"}), 401
 
+    @app.context_processor
+    def apparence_active():
+        from utils.access import optional_user
+        from utils.appearance import account_theme
+
+        return {"theme_actif": account_theme(optional_user()) or "papier"}
+
     @app.after_request
     def security_headers(response):
         """En-têtes qui limitent le sniffing, l'intégration dans une iframe et les fuites."""

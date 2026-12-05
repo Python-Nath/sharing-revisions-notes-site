@@ -13,6 +13,4 @@ __pycache__
 instance
 uploads
 contact_message
-matiere/**
-!matiere/**/
-!matiere/**/.gitkeep
+matiere

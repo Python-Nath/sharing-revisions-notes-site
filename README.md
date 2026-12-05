@@ -16,6 +16,7 @@ Site de fiches de révision entre élèves. On choisit une matière, une classe 
 - Audit du site pour le propriétaire, audit personnel limité aux fiches du compte.
 - Mot de passe à choisir à la première connexion, et modifiable ensuite depuis le menu.
 - Le propriétaire peut suspendre le site. Lui seul continue de passer.
+- Choix du thème à la première connexion et dans les paramètres. **Papier** reprend les couleurs historiques, **Azur** propose une palette claire et **Nuit** une palette sombre. Le choix suit le compte sur ses appareils.
 
 ## Architecture
 

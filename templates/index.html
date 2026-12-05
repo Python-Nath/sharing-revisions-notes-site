@@ -1,62 +1,42 @@
 {% extends "base.html" %}
 {% block titre %}Accueil — Fiches de révision{% endblock %}
 {% block contenu %}
-  <section class="intro">
-    <h1>Fiches de révision</h1>
-    <p id="salut" class="salut"></p>
-    <p>Choisis un cours. Les fiches s'affichent tout de suite. La publication demande un compte.</p>
+  <section class="intro intro-catalogue">
+    <div>
+      <p id="salut" class="salut"></p>
+      <h1>Fiches de révision</h1>
+      <p>Retrouve les fiches par cours ou recherche directement un sujet.</p>
+    </div>
+    <a class="bouton" id="raccourci-publication" href="#publication" hidden>Publier une fiche</a>
   </section>
 
-  <section class="panneau">
-    <h2>Cours</h2>
-    <div id="selecteur" class="selecteur"></div>
-  </section>
-
-  <p id="statut" class="statut" role="status"></p>
-
-  <section class="panneau">
-    <h2>Rechercher une fiche</h2>
-    <p class="note">Le texte cherche dans le titre, la description, l'auteur et le nom du fichier. La liste suit la saisie. Le cours se choisit dans le menu.</p>
-    <form id="form-recherche" class="recherche">
-      <label class="champ">Texte
-        <input type="search" name="q" maxlength="120" autocomplete="off">
-      </label>
-      <label class="champ">Auteur
-        <input type="text" name="auteur" maxlength="80" autocomplete="off">
-      </label>
-      <label class="champ">Étoiles minimum
-        <input type="number" name="etoiles_min" min="0" max="1000000" inputmode="numeric">
-      </label>
-    </form>
-    <div id="resultats" class="liste"></div>
-  </section>
-
-  <section class="panneau">
-    <h2>Fiches disponibles</h2>
-    <div id="fichiers" class="liste"></div>
-  </section>
-
-  <section class="panneau">
-    <h2>Publier une fiche</h2>
-    <p id="invite-connexion" hidden>
-      <a href="/auth/login-page?next=/accueil">Connecte-toi</a> pour publier dans ce cours.
-    </p>
-    <!-- L'auteur n'est pas demandé : le serveur enregistre l'identifiant du compte. -->
-    <form id="form-envoi" hidden>
-      <label class="champ">Fichier
-        <input type="file" name="file" required
-          accept=".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.ods,.zip">
-      </label>
-      <label class="champ">Titre
-        <input type="text" name="title" required maxlength="120" autocomplete="off">
-      </label>
-      <label class="champ">Description
-        <textarea name="desc" required maxlength="2000" rows="4"></textarea>
-      </label>
-      <p class="note">PDF, image, document ou zip. 100 Mo maximum. Le HTML n'est pas accepté.</p>
-      <button class="bouton" type="submit">Publier</button>
-    </form>
-  </section>
+  <div class="espace-fiches">
+    {% include "filtres_fiches.html" %}
+    <div class="colonne-fiches">
+      {% include "resultats_fiches.html" %}
+      <section id="publication" class="panneau" hidden>
+        <h2>Publier une fiche</h2>
+        <p id="invite-connexion" hidden>
+          <a href="/auth/login-page?next=/accueil">Connecte-toi</a> pour publier dans ce cours.
+        </p>
+        <!-- L'auteur n'est pas demandé : le serveur enregistre l'identifiant du compte. -->
+        <form id="form-envoi" hidden>
+          <label class="champ">Fichier
+            <input type="file" name="file" required
+              accept=".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.ods,.zip">
+          </label>
+          <label class="champ">Titre
+            <input type="text" name="title" required maxlength="120" autocomplete="off">
+          </label>
+          <label class="champ">Description
+            <textarea name="desc" required maxlength="2000" rows="4"></textarea>
+          </label>
+          <p class="note">PDF, image, document ou zip. 100 Mo maximum. Le HTML n'est pas accepté.</p>
+          <button class="bouton" type="submit">Publier</button>
+        </form>
+      </section>
+    </div>
+  </div>
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='accueil.js') }}"></script>

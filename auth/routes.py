@@ -19,8 +19,11 @@ from flask_jwt_extended import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.model import Developer, User, db
+from sqlalchemy.dialects.sqlite import insert
+
+from database.model import Appearance, Developer, User, db
 from utils.access import destination_sure, home_for_role, require_user
+from utils.appearance import THEMES, account_theme
 from utils.http import safe_next_url
 from utils.presence import fermer_presence, ouvrir_presence
 from utils.site_gate import lire_etat
@@ -147,6 +150,7 @@ def login():
         "role": user.role,
         "username": user.username,
         "home": accueil,
+        "theme_a_choisir": account_theme(user) is None,
         "must_change_password": bool(user.must_change_password),
     })
     set_access_cookies(response, token)
@@ -161,6 +165,7 @@ def me():
     if error:
         return error
     profile = public_profile(user)
+    profile["theme"] = account_theme(user)
     profile["developpeur"] = user.role == "owner" or db.session.get(Developer, user.id) is not None
     return jsonify(profile), 200
 
@@ -222,7 +227,7 @@ def mot_de_passe_page():
     return render_template(
         "mot-de-passe/mot-de-passe.html",
         obligatoire=bool(user.must_change_password),
-        retour=home_for_role(user.role),
+        retour=destination_sure(user.role, request.args.get("next")),
     )
 
 
@@ -251,7 +256,8 @@ def changer_mot_de_passe():
     login_succeeded(user.username)
     return jsonify({
         "message": "Mot de passe mis à jour",
-        "home": home_for_role(user.role),
+        "home": destination_sure(user.role, data.get("next")),
+        "theme_a_choisir": account_theme(user) is None,
         "must_change_password": False,
     }), 200
 
@@ -268,3 +274,31 @@ def logout():
     response = jsonify({"message": "Déconnexion réussie"})
     unset_jwt_cookies(response)
     return response, 200
+
+
+@auth_bp.route("/parametres", methods=["GET", "POST"])
+@jwt_required()
+def parametres():
+    """Affiche les thèmes et enregistre la préférence du compte connecté."""
+    user, error = require_user()
+    if error:
+        return error
+    current = account_theme(user)
+    next_url = destination_sure(user.role, request.values.get("next"))
+    if request.method == "GET":
+        return render_template(
+            "parametres.html", themes=THEMES, theme=current or "papier",
+            premier_choix=current is None, retour=next_url,
+        )
+
+    theme = request.form.get("theme")
+    if theme not in THEMES:
+        return jsonify(error="Choisis l’un des thèmes proposés."), 400
+    statement = insert(Appearance).values(user_id=user.id, theme=theme)
+    db.session.execute(statement.on_conflict_do_update(
+        index_elements=[Appearance.user_id], set_={"theme": theme},
+    ))
+    db.session.commit()
+    if current is None:
+        return jsonify(redirect=next_url)
+    return jsonify(message="Thème enregistré.")
