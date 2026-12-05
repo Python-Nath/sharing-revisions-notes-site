@@ -1,3 +1,9 @@
+const catalogueInterface = lireJson("catalogue-interface") || {};
+
+function tr(texte) {
+  return typeof texte === "string" && Object.hasOwn(catalogueInterface, texte) ? catalogueInterface[texte] : texte;
+}
+
 /* Outils communs à toutes les pages.
 
    Le cookie de session est HttpOnly : ce script ne peut pas le lire.
@@ -51,6 +57,10 @@ function api(chemin, options) {
           };
         }
       }
+      if (data && typeof data === "object") {
+        if (typeof data.error === "string") data.error = tr(data.error);
+        if (typeof data.message === "string") data.message = tr(data.message);
+      }
       return { ok: reponse.ok, status: reponse.status, data: data };
     });
   }).catch(function () {
@@ -87,10 +97,10 @@ function destinationSure(role, chemin) {
 }
 
 function libelleRole(role) {
-  if (role === "owner") return "Propriétaire";
-  if (role === "admin") return "Administrateur";
-  if (role === "moderator") return "Modérateur";
-  return "Élève";
+  if (role === "owner") return tr("Propriétaire");
+  if (role === "admin") return tr("Administrateur");
+  if (role === "moderator") return tr("Modérateur");
+  return tr("Élève");
 }
 
 function lireJson(id) {
@@ -104,20 +114,20 @@ function lireJson(id) {
 }
 
 function libelleAudience(audience) {
-  if (audience === "auteur") return "Pour tous les utilisateurs";
-  if (audience === "equipe") return "Pour l'équipe";
-  if (audience === "les_deux") return "Pour les utilisateurs et l'équipe";
+  if (audience === "auteur") return tr("Pour tous les utilisateurs");
+  if (audience === "equipe") return tr("Pour l'équipe");
+  if (audience === "les_deux") return tr("Pour les utilisateurs et l'équipe");
   return "";
 }
 
 function libelleStatutCommentaire(commentaire) {
   if (commentaire.statut === "valide") {
-    return "Validé" + (commentaire.responsable ? " par " + commentaire.responsable : "");
+    return tr("Validé") + (commentaire.responsable ? " par " + commentaire.responsable : "");
   }
   if (commentaire.statut === "pris") {
-    return "Pris en charge par " + (commentaire.responsable || "un responsable");
+    return tr("Pris en charge par") + " " + (commentaire.responsable || tr("un responsable"));
   }
-  return "En attente";
+  return tr("En attente");
 }
 
 function messageLocal(zone, texte, type) {
@@ -147,7 +157,7 @@ function boutonEtoile(fiche) {
     const compte = Number(nombre) || 0;
     bouton.textContent = (actif ? "★ " : "☆ ") + compte;
     bouton.setAttribute("aria-pressed", actif ? "true" : "false");
-    bouton.setAttribute("aria-label", actif ? "Retirer mon étoile" : "Mettre une étoile");
+    bouton.setAttribute("aria-label", actif ? tr("Retirer mon étoile") : tr("Mettre une étoile"));
   }
 
   libelle(fiche.etoiles, fiche.etoile_moi);
@@ -173,7 +183,7 @@ function dessinerCommentaires(fiche, panneau) {
   panneau.replaceChildren();
   const attente = document.createElement("p");
   attente.className = "vide";
-  attente.textContent = "Chargement des commentaires…";
+  attente.textContent = tr("Chargement des commentaires…");
   panneau.append(attente);
 
   api("/fiches/" + encodeURIComponent(fiche.id) + "/commentaires").then(function (reponse) {
@@ -181,7 +191,7 @@ function dessinerCommentaires(fiche, panneau) {
     if (reponse.status === 401) {
       const lien = document.createElement("a");
       lien.href = "/auth/login-page?next=" + encodeURIComponent(window.location.pathname + window.location.search);
-      lien.textContent = "Connecte-toi pour lire et écrire un commentaire.";
+      lien.textContent = tr("Connecte-toi pour lire et écrire un commentaire.");
       panneau.append(lien);
       return;
     }
@@ -201,9 +211,9 @@ function dessinerCommentaires(fiche, panneau) {
     const audience = document.createElement("select");
     audience.setAttribute("aria-label", "Qui peut lire ce commentaire");
     [
-      ["auteur", "Pour tous les utilisateurs"],
+      ["auteur", tr("Pour tous les utilisateurs")],
       ["equipe", "Seulement pour l'équipe (modération, admin, propriétaire)"],
-      ["les_deux", "Pour les utilisateurs et l'équipe"]
+      ["les_deux", tr("Pour les utilisateurs et l'équipe")]
     ].forEach(function (paire) {
       const option = document.createElement("option");
       option.value = paire[0];
@@ -213,10 +223,10 @@ function dessinerCommentaires(fiche, panneau) {
     const envoyer = document.createElement("button");
     envoyer.type = "submit";
     envoyer.className = "bouton";
-    envoyer.textContent = "Publier le commentaire";
+    envoyer.textContent = tr("Publier le commentaire");
     const note = document.createElement("p");
     note.className = "note";
-    note.textContent = "N'importe quel compte peut commenter une fiche. L'équipe ne voit pas un commentaire réservé aux utilisateurs. Une seule personne le suit, puis peut le retirer après avoir modifié la fiche.";
+    note.textContent = tr("N'importe quel compte peut commenter une fiche. L'équipe ne voit pas un commentaire réservé aux utilisateurs. Une seule personne le suit, puis peut le retirer après avoir modifié la fiche.");
     form.append(texte, audience, note, envoyer);
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -244,7 +254,7 @@ function dessinerCommentaires(fiche, panneau) {
     if (!liste.length) {
       const vide = document.createElement("p");
       vide.className = "vide";
-      vide.textContent = "Aucun commentaire visible pour toi.";
+      vide.textContent = tr("Aucun commentaire visible pour toi.");
       panneau.append(vide);
       return;
     }
@@ -253,7 +263,7 @@ function dessinerCommentaires(fiche, panneau) {
       article.className = "commentaire";
       const titre = document.createElement("p");
       titre.className = "meta";
-      titre.textContent = (commentaire.auteur || "Compte") + " · " + libelleAudience(commentaire.audience) + " · " + libelleStatutCommentaire(commentaire);
+      titre.textContent = (commentaire.auteur || tr("Compte")) + " · " + libelleAudience(commentaire.audience) + " · " + libelleStatutCommentaire(commentaire);
       const corps = document.createElement("p");
       corps.textContent = commentaire.texte || "";
       article.append(titre, corps);
@@ -261,7 +271,7 @@ function dessinerCommentaires(fiche, panneau) {
         const prendre = document.createElement("button");
         prendre.type = "button";
         prendre.className = "bouton bouton-secondaire";
-        prendre.textContent = "Je m'en occupe";
+        prendre.textContent = tr("Je m'en occupe");
         prendre.addEventListener("click", function () {
           prendre.disabled = true;
           api("/fiches/" + encodeURIComponent(fiche.id) + "/commentaires/" + encodeURIComponent(commentaire.id) + "/prendre", {
@@ -280,14 +290,14 @@ function dessinerCommentaires(fiche, panneau) {
       if (commentaire.suivi && !commentaire.peut_retirer) {
         const aide = document.createElement("p");
         aide.className = "note";
-        aide.textContent = "Tu suis ce commentaire. Enregistre une modification de la fiche pour pouvoir le retirer.";
+        aide.textContent = tr("Tu suis ce commentaire. Enregistre une modification de la fiche pour pouvoir le retirer.");
         article.append(aide);
       }
       if (commentaire.peut_retirer) {
         const retirer = document.createElement("button");
         retirer.type = "button";
         retirer.className = "bouton bouton-danger";
-        retirer.textContent = "Retirer le commentaire";
+        retirer.textContent = tr("Retirer le commentaire");
         retirer.addEventListener("click", function () {
           if (!window.confirm("Retirer ce commentaire ? La fiche a été modifiée pendant ce suivi.")) return;
           retirer.disabled = true;
@@ -308,7 +318,7 @@ function dessinerCommentaires(fiche, panneau) {
         const valider = document.createElement("button");
         valider.type = "button";
         valider.className = "bouton";
-        valider.textContent = "Valider le commentaire";
+        valider.textContent = tr("Valider le commentaire");
         valider.addEventListener("click", function () {
           valider.disabled = true;
           api("/fiches/" + encodeURIComponent(fiche.id) + "/commentaires/" + encodeURIComponent(commentaire.id) + "/valider", {
@@ -334,7 +344,7 @@ function zoneCommentaires(fiche) {
   bloc.className = "commentaires";
   const ouvrir = document.createElement("button");
   ouvrir.type = "button";
-  ouvrir.textContent = "Commentaires";
+  ouvrir.textContent = tr("Commentaires");
   const panneau = document.createElement("div");
   panneau.hidden = true;
   ouvrir.addEventListener("click", function () {
@@ -374,11 +384,11 @@ function carteFiche(fiche, actions) {
   const menu = document.createElement("details");
   menu.className = "menu-liste";
   const resume = document.createElement("summary");
-  resume.textContent = "Actions";
+  resume.textContent = tr("Actions");
   const panneau = document.createElement("div");
   panneau.className = "menu-panneau";
   const lien = document.createElement("a");
-  lien.textContent = "Télécharger";
+  lien.textContent = tr("Télécharger");
   lien.href = "/download/"
     + encodeURIComponent(fiche.matiere) + "/"
     + encodeURIComponent(fiche.classe) + "/"
@@ -446,7 +456,7 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
   function peindre(reponse) {
     zone.replaceChildren();
     if (!reponse.ok) {
-      afficherStatut("statut", reponse.data.error || "Recherche impossible", "erreur");
+      afficherStatut("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
       return;
     }
     afficherStatut("statut", "", "");
@@ -454,7 +464,7 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     if (!liste.length) {
       const vide = document.createElement("p");
       vide.className = "vide";
-      vide.textContent = "Aucune fiche ne correspond.";
+      vide.textContent = tr("Aucune fiche ne correspond.");
       zone.append(vide);
       return;
     }
@@ -465,7 +475,7 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     if (reponse.data.tronque) {
       const suite = document.createElement("p");
       suite.className = "note";
-      suite.textContent = "Seules les 80 premières fiches sont affichées. Affine la recherche.";
+      suite.textContent = tr("Seules les 80 premières fiches sont affichées. Affine la recherche.");
       zone.append(suite);
     }
   }
@@ -476,14 +486,14 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     const rechercheActive = Boolean(params.toString());
     zone.hidden = !rechercheActive;
     if (fichesCours) fichesCours.hidden = rechercheActive;
-    if (titre) titre.textContent = rechercheActive ? "Résultats de la recherche" : "Fiches disponibles";
+    if (titre) titre.textContent = rechercheActive ? tr("Résultats de la recherche") : tr("Fiches disponibles");
     if (!rechercheActive) {
       zone.replaceChildren();
       zone.removeAttribute("aria-busy");
       afficherStatut("statut", "", "");
       return;
     }
-    zone.textContent = "Recherche en cours…";
+    zone.textContent = tr("Recherche en cours…");
     zone.setAttribute("aria-busy", "true");
     api("/info/recherche?" + params.toString()).then(function (reponse) {
       if (ticket !== serie) return;
@@ -563,9 +573,9 @@ function monterSelecteur(racine, options) {
     });
   }
 
-  const selectMatiere = creerSelect("Matière");
-  const selectClasse = creerSelect("Classe");
-  const selectSpecialite = creerSelect("Spécialité");
+  const selectMatiere = creerSelect(tr("Matière"));
+  const selectClasse = creerSelect(tr("Classe"));
+  const selectSpecialite = creerSelect(tr("Spécialité"));
   selectClasse.disabled = true;
   selectSpecialite.disabled = true;
 
@@ -594,7 +604,7 @@ function monterSelecteur(racine, options) {
   }
 
   function chargerSpecialites() {
-    vider(selectSpecialite, "Choisir une spécialité");
+    vider(selectSpecialite, tr("Choisir une spécialité"));
     selectSpecialite.disabled = true;
     etat.specialite = "";
     if (!etat.classe) {
@@ -610,7 +620,7 @@ function monterSelecteur(racine, options) {
         notifier();
         return;
       }
-      remplir(selectSpecialite, reponse.data.specialite, "Choisir une spécialité");
+      remplir(selectSpecialite, reponse.data.specialite, tr("Choisir une spécialité"));
       selectSpecialite.disabled = false;
       if (valeurs && valeurs.specialite) {
         selectSpecialite.value = valeurs.specialite;
@@ -629,8 +639,8 @@ function monterSelecteur(racine, options) {
   }
 
   function chargerClasses() {
-    vider(selectClasse, "Choisir une classe");
-    vider(selectSpecialite, "Choisir une spécialité");
+    vider(selectClasse, tr("Choisir une classe"));
+    vider(selectSpecialite, tr("Choisir une spécialité"));
     selectClasse.disabled = true;
     selectSpecialite.disabled = true;
     etat.classe = "";
@@ -645,7 +655,7 @@ function monterSelecteur(racine, options) {
         notifier();
         return;
       }
-      remplir(selectClasse, reponse.data.classe, "Choisir une classe");
+      remplir(selectClasse, reponse.data.classe, tr("Choisir une classe"));
       selectClasse.disabled = false;
       if (valeurs && valeurs.classe) {
         selectClasse.value = valeurs.classe;
@@ -683,15 +693,15 @@ function monterSelecteur(racine, options) {
   return {
     lire: choixComplet,
     demarrer: function () {
-      vider(selectMatiere, "Choisir une matière");
-      vider(selectClasse, "Choisir une classe");
-      vider(selectSpecialite, "Choisir une spécialité");
+      vider(selectMatiere, tr("Choisir une matière"));
+      vider(selectClasse, tr("Choisir une classe"));
+      vider(selectSpecialite, tr("Choisir une spécialité"));
       return api("/info/matiere").then(function (reponse) {
         if (!reponse.ok) {
           afficherStatut("statut", reponse.data.error || "Matières indisponibles", "erreur");
           return;
         }
-        remplir(selectMatiere, reponse.data.matiere, "Choisir une matière");
+        remplir(selectMatiere, reponse.data.matiere, tr("Choisir une matière"));
         if (valeurs && valeurs.matiere) {
           selectMatiere.value = valeurs.matiere;
           if (selectMatiere.value) {
@@ -722,7 +732,7 @@ function remplirNavigation() {
     if (!compte) {
       const lien = document.createElement("a");
       lien.href = "/auth/login-page";
-      lien.textContent = "Connexion";
+      lien.textContent = tr("Connexion");
       zone.append(lien);
     } else if (compte.must_change_password && window.location.pathname !== "/auth/mot-de-passe") {
       window.location.assign("/auth/mot-de-passe?next=" + encodeURIComponent(window.location.pathname + window.location.search));
@@ -737,32 +747,32 @@ function remplirNavigation() {
       if (!compte.must_change_password) {
         const espace = document.createElement("a");
         espace.href = lienEspace(compte.role);
-        espace.textContent = "Mon espace";
+        espace.textContent = tr("Mon espace");
         const motDePasse = document.createElement("a");
         motDePasse.href = "/auth/mot-de-passe";
-        motDePasse.textContent = "Mot de passe";
+        motDePasse.textContent = tr("Mot de passe");
         const parametres = document.createElement("a");
         parametres.href = "/auth/parametres";
-        parametres.textContent = "Paramètres";
+        parametres.textContent = tr("Paramètres");
         panneauCompte.append(espace, parametres, motDePasse);
         if (compte.developpeur) {
           const signalements = document.createElement("a");
           signalements.href = "/contact/signalements";
-          signalements.textContent = "Signalements";
+          signalements.textContent = tr("Signalements");
           const revisions = document.createElement("a");
           revisions.href = "/developpement/revisions";
-          revisions.textContent = "Révisions à déployer";
+          revisions.textContent = tr("Révisions à déployer");
           panneauCompte.append(signalements, revisions);
         }
       }
       const sortie = document.createElement("a");
       sortie.href = "/auth/logout-page";
-      sortie.textContent = "Déconnexion";
+      sortie.textContent = tr("Déconnexion");
       panneauCompte.append(sortie);
       menuCompte.append(resumeCompte, panneauCompte);
       zone.append(menuCompte);
       const salut = document.getElementById("salut");
-      if (salut) salut.textContent = "Bonjour " + compte.name + " " + compte.surname + ".";
+      if (salut) salut.textContent = tr("Bonjour") + " " + compte.name + " " + compte.surname + ".";
     }
     document.dispatchEvent(new CustomEvent("compte-connu", { detail: compte }));
   });
@@ -816,7 +826,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (reponse.ok) formulaire.reset();
-      messageLocal(formulaire, reponse.data.message || reponse.data.error || "Action impossible.", reponse.ok ? "ok" : "erreur");
+      messageLocal(formulaire, reponse.data.message || reponse.data.error || tr("Action impossible."), reponse.ok ? "ok" : "erreur");
     });
   });
 });

@@ -161,7 +161,10 @@ def create_app():
         from utils.access import optional_user
         from utils.appearance import account_theme
 
-        return {"theme_actif": account_theme(optional_user()) or "papier"}
+        from utils.i18n import template_language
+
+        user = optional_user()
+        return {"theme_actif": account_theme(user) or "papier", **template_language(user)}
 
     @app.after_request
     def security_headers(response):

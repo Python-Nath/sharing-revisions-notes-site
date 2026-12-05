@@ -98,3 +98,8 @@ ajouter("guide", "Gestion du site", "parcours", "Collaborer sur le code", "Menu 
 ajouter("guide", "Premiers pas", "préférence", "Choisir un thème", "Menu du compte → Paramètres",
   "Prévisualise Papier, Azur ou Nuit et enregistre ton choix.",
   "La première connexion propose de sélectionner un thème après le changement obligatoire du mot de passe, s’il est demandé. Le réglage est associé au compte. Pour le changer, ouvre Paramètres, sélectionne un thème et enregistre.");
+
+
+ajouter("guide", "Premiers pas", "préférence", "Changer la langue", "Menu du compte → Paramètres → Langue",
+  "Le français, l’anglais, l’espagnol, l’allemand et l’italien sont disponibles.",
+  "Sélectionne une langue puis enregistre. La page se recharge dans la langue choisie. Le réglage est associé à ton compte. Les contenus publiés conservent leur langue d’origine.");

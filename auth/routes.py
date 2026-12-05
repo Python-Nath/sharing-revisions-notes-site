@@ -8,7 +8,7 @@ des données (envoi, suppression, ban).
 import time
 from threading import Lock
 
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request, url_for
 from flask_jwt_extended import (
     create_access_token,
     get_jwt,
@@ -21,10 +21,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from sqlalchemy.dialects.sqlite import insert
 
-from database.model import Appearance, Developer, User, db
+from database.model import Appearance, Developer, LanguagePreference, User, db
 from utils.access import destination_sure, home_for_role, require_user
 from utils.appearance import THEMES, account_theme
 from utils.http import safe_next_url
+from utils.i18n import LANGUAGES, account_language, translate
 from utils.presence import fermer_presence, ouvrir_presence
 from utils.site_gate import lire_etat
 from utils.users import public_profile
@@ -166,6 +167,7 @@ def me():
         return error
     profile = public_profile(user)
     profile["theme"] = account_theme(user)
+    profile["language"] = account_language(user)
     profile["developpeur"] = user.role == "owner" or db.session.get(Developer, user.id) is not None
     return jsonify(profile), 200
 
@@ -288,7 +290,7 @@ def parametres():
     if request.method == "GET":
         return render_template(
             "parametres.html", themes=THEMES, theme=current or "papier",
-            premier_choix=current is None, retour=next_url,
+            premier_choix=current is None, retour=next_url, langues=LANGUAGES,
         )
 
     theme = request.form.get("theme")
@@ -302,3 +304,25 @@ def parametres():
     if current is None:
         return jsonify(redirect=next_url)
     return jsonify(message="Thème enregistré.")
+
+
+@auth_bp.post("/parametres/langue")
+@jwt_required()
+def changer_langue():
+    user, error = require_user()
+    if error:
+        return error
+    language = request.form.get("language")
+    if language not in LANGUAGES:
+        return jsonify(error=translate("Choisis l’une des langues proposées.")), 400
+    statement = insert(LanguagePreference).values(user_id=user.id, language=language)
+    db.session.execute(statement.on_conflict_do_update(
+        index_elements=[LanguagePreference.user_id], set_={"language": language},
+    ))
+    db.session.commit()
+    response = jsonify(redirect=url_for("auth.parametres", next=request.form.get("next")))
+    response.set_cookie(
+        "fiches_langue", language, max_age=31536000, httponly=True,
+        secure=current_app.config["JWT_COOKIE_SECURE"], samesite="Lax",
+    )
+    return response

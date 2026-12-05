@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block titre %}Signalements{% endblock %}
+{% block titre %}{{ tr("Signalements") }} {% endblock %}
 {% block contenu %}
-  <h1>Signalements</h1>
+  <h1>{{ tr("Signalements") }}</h1>
   {% for report in reports.items %}
     <article class="panneau">
       <h2>{{ report.title }}</h2>
-      <p>Priorité {{ report.priority }}/5 · {{ report.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+      <p>{{ tr("Priorité") }} {{ report.priority }}/5 · {{ report.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
       <p class="texte-signalement">{{ report.message }}</p>
       {% if report.image_type %}
-        <a href="{{ url_for('contact.report_image', report_id=report.id) }}">Ouvrir la capture</a>
+        <a href="{{ url_for('contact.report_image', report_id=report.id) }}">{{ tr("Ouvrir la capture") }}</a>
       {% endif %}
     </article>
   {% else %}
-    <p>Aucun signalement.</p>
+    <p>{{ tr("Aucun signalement.") }}</p>
   {% endfor %}
-  {% if reports.has_prev %}<a href="{{ url_for('contact.reports_page', page=reports.prev_num) }}">Précédent</a>{% endif %}
-  {% if reports.has_next %}<a href="{{ url_for('contact.reports_page', page=reports.next_num) }}">Suivant</a>{% endif %}
+  {% if reports.has_prev %}<a href="{{ url_for('contact.reports_page', page=reports.prev_num) }}">{{ tr("Précédent") }}</a>{% endif %}
+  {% if reports.has_next %}<a href="{{ url_for('contact.reports_page', page=reports.next_num) }}">{{ tr("Suivant") }}</a>{% endif %}
 {% endblock %}

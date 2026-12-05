@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block titre %}{{ titre }} — Fiches de révision{% endblock %}
+{% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <section class="intro">
-    <h1>{{ titre }}</h1>
-    <p>Bonjour {{ profil.name }} {{ profil.surname }}.</p>
-    <a class="bouton bouton-secondaire" href="{{ comptes_url }}">Gérer les comptes</a>
+    <h1>{{ tr(titre) }}</h1>
+    <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}.</p>
+    <a class="bouton bouton-secondaire" href="{{ comptes_url }}">{{ tr("Gérer les comptes") }}</a>
   </section>
 
   <div class="espace-fiches">

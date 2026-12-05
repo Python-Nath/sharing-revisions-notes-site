@@ -29,12 +29,12 @@ function demarrer() {
     const ticket = ++chargement;
     fichiers.replaceChildren();
     if (!choix) {
-      fichiers.textContent = "Choisis un cours pour afficher ses fiches.";
+      fichiers.textContent = tr("Choisis un cours pour afficher ses fiches.");
       return;
     }
     const attente = document.createElement("p");
     attente.className = "vide";
-    attente.textContent = "Chargement des fiches…";
+    attente.textContent = tr("Chargement des fiches…");
     fichiers.append(attente);
     const url = "/info/files/"
       + encodeURIComponent(choix.matiere) + "/"
@@ -44,14 +44,14 @@ function demarrer() {
       if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Fiches indisponibles", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
         return;
       }
       const liste = reponse.data.metadata || [];
       if (!liste.length) {
         const vide = document.createElement("p");
         vide.className = "vide";
-        vide.textContent = "Aucune fiche pour ce cours.";
+        vide.textContent = tr("Aucune fiche pour ce cours.");
         fichiers.append(vide);
         return;
       }
@@ -59,11 +59,11 @@ function demarrer() {
         if (!fiche || !fiche.id) return;
         const actions = [
           {
-            libelle: "Modifier",
+            libelle: tr("Modifier"),
             href: prefixe + "/dashboard/modify/" + encodeURIComponent(fiche.id)
           },
           {
-            libelle: "Supprimer",
+            libelle: tr("Supprimer"),
             classe: "bouton-danger",
             onClick: function () {
               supprimerFiche(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));
@@ -78,11 +78,11 @@ function demarrer() {
   monterRechercheFiches(document.getElementById("form-recherche"), document.getElementById("resultats"), function (fiche) {
     return [
       {
-        libelle: "Modifier",
+        libelle: tr("Modifier"),
         href: prefixe + "/dashboard/modify/" + encodeURIComponent(fiche.id)
       },
       {
-        libelle: "Supprimer",
+        libelle: tr("Supprimer"),
         classe: "bouton-danger",
         onClick: function () {
           supprimerFiche(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));

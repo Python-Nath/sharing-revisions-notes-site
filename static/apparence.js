@@ -16,6 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
       window.location.assign(reponse.data.redirect);
       return;
     }
-    afficherStatut("statut-apparence", reponse.data.message || reponse.data.error || "Enregistrement impossible.", reponse.ok ? "ok" : "erreur");
+    afficherStatut("statut-apparence", reponse.data.message || reponse.data.error || tr("Enregistrement impossible."), reponse.ok ? "ok" : "erreur");
   });
 });

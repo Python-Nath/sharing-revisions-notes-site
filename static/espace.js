@@ -8,18 +8,18 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!fiches.length) {
       const vide = document.createElement("p");
       vide.className = "vide";
-      vide.textContent = "Rien ici pour le moment.";
+      vide.textContent = tr("Rien ici pour le moment.");
       zone.append(vide);
       return;
     }
     fiches.forEach(function (fiche) {
       const actions = avecActions ? [
         {
-          libelle: "Modifier",
+          libelle: tr("Modifier"),
           href: "/users/dashboard/modify/" + encodeURIComponent(fiche.id)
         },
         {
-          libelle: "Supprimer",
+          libelle: tr("Supprimer"),
           classe: "bouton-danger",
           onClick: function () {
             supprimerFiche("/users/dashboard/delete/" + encodeURIComponent(fiche.id));

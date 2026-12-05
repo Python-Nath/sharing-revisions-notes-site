@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block titre %}Signaler un problème{% endblock %}
+{% block titre %}{{ tr("Signaler un problème") }} {% endblock %}
 {% block contenu %}
   <section class="panneau">
-    <h1>Signaler un problème</h1>
-    <p>Ton signalement sera visible par le propriétaire et les développeurs.</p>
+    <h1>{{ tr("Signaler un problème") }}</h1>
+    <p>{{ tr("Ton signalement sera visible par le propriétaire et les développeurs.") }}</p>
     <form action="{{ url_for('contact.submit_contact') }}" method="post" enctype="multipart/form-data" class="formulaire" data-api-form>
-      <label class="champ">Titre <input name="title" maxlength="100" required></label>
-      <label class="champ">Que se passe-t-il ? <textarea name="message" rows="6" maxlength="4000" required></textarea></label>
-      <label class="champ">Priorité
+      <label class="champ">{{ tr("Titre") }} <input name="title" maxlength="100" required></label>
+      <label class="champ">{{ tr("Que se passe-t-il ?") }} <textarea name="message" rows="6" maxlength="4000" required></textarea></label>
+      <label class="champ">{{ tr("Priorité") }}
         <select name="priority" required>
-          <option value="1">1 — Faible</option>
-          <option value="2">2 — Mineure</option>
-          <option value="3" selected>3 — Normale</option>
-          <option value="4">4 — Importante</option>
-          <option value="5">5 — Bloquante</option>
+          <option value="1">{{ tr("1 — Faible") }}</option>
+          <option value="2">{{ tr("2 — Mineure") }}</option>
+          <option value="3" selected>{{ tr("3 — Normale") }}</option>
+          <option value="4">{{ tr("4 — Importante") }}</option>
+          <option value="5">{{ tr("5 — Bloquante") }}</option>
         </select>
       </label>
-      <label class="champ">Capture facultative (PNG, JPEG ou WebP, 5 Mo maximum)
+      <label class="champ">{{ tr("Capture facultative (PNG, JPEG ou WebP, 5 Mo maximum)") }}
         <input type="file" name="image" accept="image/png,image/jpeg,image/webp">
       </label>
-      <button class="bouton" type="submit">Envoyer le signalement</button>
+      <button class="bouton" type="submit">{{ tr("Envoyer le signalement") }}</button>
       <p class="statut" role="status"></p>
     </form>
   </section>

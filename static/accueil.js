@@ -34,25 +34,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const ticket = ++chargement;
     fichiers.replaceChildren();
     if (!choix) {
-      fichiers.textContent = "Choisis un cours pour afficher ses fiches.";
+      fichiers.textContent = tr("Choisis un cours pour afficher ses fiches.");
       return;
     }
     const attente = document.createElement("p");
     attente.className = "vide";
-    attente.textContent = "Chargement des fiches…";
+    attente.textContent = tr("Chargement des fiches…");
     fichiers.append(attente);
     api(cheminCours()).then(function (reponse) {
       if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Fiches indisponibles", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
         return;
       }
       const liste = reponse.data.metadata || [];
       if (!liste.length) {
         const vide = document.createElement("p");
         vide.className = "vide";
-        vide.textContent = "Aucune fiche pour ce cours.";
+        vide.textContent = tr("Aucune fiche pour ce cours.");
         fichiers.append(vide);
         return;
       }
@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       formulaire.reset();
-      afficherStatut("statut", "Fiche publiée.", "ok");
+      afficherStatut("statut", tr("Fiche publiée."), "ok");
       chargerFiches();
     });
   });

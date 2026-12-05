@@ -35,14 +35,14 @@ document.addEventListener("DOMContentLoaded", function () {
       cellule((compte.name || "") + " " + (compte.surname || "")),
       cellule(compte.username || ""),
       etiquette(libelleRole(compte.role), "compte-role-" + compte.role),
-      etiquette(compte.is_ban ? "Suspendu" : "Actif", compte.is_ban ? "compte-suspendu" : "compte-actif")
+      etiquette(compte.is_ban ? tr("Suspendu") : tr("Actif"), compte.is_ban ? "compte-suspendu" : "compte-actif")
     );
     const actions = document.createElement("td");
 
     if (compte.id === moi) {
-      actions.textContent = "C'est toi";
+      actions.textContent = tr("C'est toi");
     } else if (compte.role === "owner") {
-      actions.textContent = "Propriétaire";
+      actions.textContent = tr("Propriétaire");
     } else if ((peutRoles && (proprietaire || compte.role !== "admin")) || compte.role === "user") {
       const commandes = document.createElement("div");
       commandes.className = "actions-compte";
@@ -51,14 +51,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const modifier = document.createElement("a");
         modifier.href = prefixe + "/comptes/" + encodeURIComponent(compte.id) + "/modifier";
         modifier.className = "bouton bouton-secondaire";
-        modifier.textContent = "Modifier";
+        modifier.textContent = tr("Modifier");
         modifier.setAttribute("aria-label", "Modifier le compte " + compte.username);
         commandes.append(modifier);
         const select = document.createElement("select");
         [
-          ["user", "Élève"],
-          ["moderator", "Modérateur"],
-          ["admin", "Administrateur"]
+          ["user", tr("Élève")],
+          ["moderator", tr("Modérateur")],
+          ["admin", tr("Administrateur")]
         ].filter(function (paire) {
           return proprietaire || paire[0] !== "admin";
         }).forEach(function (paire) {
@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const enregistrer = document.createElement("button");
         enregistrer.type = "button";
         enregistrer.className = "bouton bouton-secondaire";
-        enregistrer.textContent = "Enregistrer";
+        enregistrer.textContent = tr("Enregistrer");
         enregistrer.addEventListener("click", function () {
           enregistrer.disabled = true;
           api(prefixe + "/dashboard/role/" + encodeURIComponent(compte.id), {
@@ -90,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const choix = document.createElement("details");
         choix.className = "menu-liste";
         const resume = document.createElement("summary");
-        resume.textContent = "Changer le rôle";
+        resume.textContent = tr("Changer le rôle");
         const barre = document.createElement("div");
         barre.className = "menu-panneau";
         const formulaireRole = document.createElement("div");
@@ -104,7 +104,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const suspendre = document.createElement("button");
         suspendre.type = "button";
         suspendre.className = "bouton bouton-danger";
-        suspendre.textContent = compte.is_ban ? "Réactiver" : "Suspendre";
+        suspendre.textContent = compte.is_ban ? tr("Réactiver") : tr("Suspendre");
         suspendre.addEventListener("click", function () {
           const action = compte.is_ban ? "unban" : "ban";
           const question = compte.is_ban
@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
         commandes.append(suspendre);
       }
     } else {
-      actions.textContent = "Aucune action";
+      actions.textContent = tr("Aucune action");
     }
 
     ligne.append(actions);
@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Recherche impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
         return;
       }
       dessiner(reponse.data.comptes || []);

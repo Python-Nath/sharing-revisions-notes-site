@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(function (reponse) {
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Connexion impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Connexion impossible"), "erreur");
         return;
       }
       ouvrirEspace(reponse.data, reponse.data.home || lienEspace(reponse.data.role));

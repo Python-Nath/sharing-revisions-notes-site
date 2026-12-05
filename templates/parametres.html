@@ -1,16 +1,34 @@
 {% extends "base.html" %}
-{% block titre %}{{ "Choisir un thème" if premier_choix else "Paramètres" }} — Fiches de révision{% endblock %}
+{% block titre %}{{ tr("Choisir un thème") if premier_choix else tr("Paramètres") }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <div class="page-parametres">
     <section class="intro">
-      <h1>{{ "Choisis ton thème" if premier_choix else "Paramètres" }}</h1>
-      {% if premier_choix %}<p>Essaie les thèmes et garde celui qui te convient. Tu pourras le modifier dans les paramètres.</p>{% endif %}
+      <h1>{{ tr("Choisis ton thème") if premier_choix else tr("Paramètres") }}</h1>
+      {% if premier_choix %}<p>{{ tr("Essaie les thèmes et garde celui qui te convient. Tu pourras le modifier dans les paramètres.") }}</p>{% endif %}
+    </section>
+    <section class="panneau panneau-apparence">
+      <form method="post" action="{{ url_for('auth.changer_langue') }}" data-api-form>
+        <input type="hidden" name="next" value="{{ retour }}">
+        <fieldset>
+          <legend>{{ tr("Langue de l’interface") }}</legend>
+          <label class="champ">
+            {{ tr("Langue") }}
+            <select name="language">
+              {% for code, nom in langues.items() %}
+                <option value="{{ code }}" lang="{{ code }}" {% if code == langue_active %}selected{% endif %}>{{ nom }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </fieldset>
+        <button class="bouton" type="submit">{{ tr("Enregistrer la langue") }}</button>
+        <p class="statut" role="status"></p>
+      </form>
     </section>
     <section class="panneau panneau-apparence">
       <form method="post" id="form-apparence">
         <input type="hidden" name="next" value="{{ retour }}">
         <fieldset>
-          <legend>Apparence</legend>
+          <legend>{{ tr("Apparence") }}</legend>
           <div class="choix-themes">
             {% for identifiant, (nom, description) in themes.items() %}
               <label class="choix-theme">
@@ -19,15 +37,15 @@
                   <span class="vignette-entete"></span>
                   <span class="vignette-corps"><span class="vignette-filtres"></span><span class="vignette-fiches"><i></i><i></i></span></span>
                 </span>
-                <span class="theme-nom">{{ nom }}</span>
-                <span class="theme-description">{{ description }}</span>
+                <span class="theme-nom">{{ tr(nom) }}</span>
+                <span class="theme-description">{{ tr(description) }}</span>
               </label>
             {% endfor %}
           </div>
         </fieldset>
         <div class="pref-actions">
-          <button class="bouton" type="submit">{{ "Continuer" if premier_choix else "Enregistrer le thème" }}</button>
-          {% if not premier_choix %}<a href="{{ retour }}">Retour à mon espace</a>{% endif %}
+          <button class="bouton" type="submit">{{ tr("Continuer") if premier_choix else tr("Enregistrer le thème") }}</button>
+          {% if not premier_choix %}<a href="{{ retour }}">{{ tr("Retour à mon espace") }}</a>{% endif %}
         </div>
         <p id="statut-apparence" class="statut" role="status"></p>
       </form>

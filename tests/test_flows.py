@@ -903,12 +903,40 @@ def verifier_apparence():
     verifier(autre.get("/auth/me").get_json()["theme"] is None, "préférence partagée avec un autre compte")
 
 
+def verifier_langues():
+    client = app.test_client()
+    headers = connecter(client, "eleve", "MotDePasse-Test-9")
+    endpoint = "/auth/parametres/langue"
+    verifier(client.post(endpoint, data={"language": "en"}).status_code == 401, "modification sans CSRF")
+    verifier(client.post(endpoint, data={"language": "inconnue"}, headers=headers).status_code == 400, "langue inconnue acceptée")
+    reponse = client.post(endpoint, data={"language": "en"}, headers=headers)
+    verifier(reponse.status_code == 200 and reponse.get_json()["redirect"] == "/auth/parametres", "changement de langue impossible")
+    anglais = client.get("/accueil").get_data(as_text=True)
+    verifier('lang="en"' in anglais and "Available notes" in anglais, "accueil non traduit en anglais")
+    verifier('data-theme="papier"' in anglais, "la langue a changé le thème")
+    parametres = client.get("/auth/parametres").get_data(as_text=True)
+    verifier("Interface language" in parametres and "Save language" in parametres, "paramètres non traduits")
+    for code, texte in (("de", "Verfügbare Lernzettel"), ("it", "Appunti disponibili"), ("es", "Apuntes disponibles")):
+        verifier(client.post(endpoint, data={"language": code}, headers=headers).status_code == 200, f"langue {code} refusée")
+        page = client.get("/accueil").get_data(as_text=True)
+        verifier(f'lang="{code}"' in page and texte in page, f"accueil non traduit en {code}")
+    client.post("/auth/logout", headers=headers)
+    verifier("Iniciar sesión" in client.get("/auth/login-page").get_data(as_text=True), "langue perdue sur la page de connexion")
+    autre_appareil = app.test_client()
+    connecter(autre_appareil, "eleve", "MotDePasse-Test-9")
+    verifier(autre_appareil.get("/auth/me").get_json()["language"] == "es", "langue absente du compte")
+    autre_compte = app.test_client()
+    connecter(autre_compte, "moderateur", "MotDePasse-Test-9")
+    verifier(autre_compte.get("/auth/me").get_json()["language"] == "fr", "langue partagée avec un autre compte")
+
+
 if __name__ == "__main__":
     try:
         scenario()
         verifier_comptes_et_signalements()
         verifier_import_historique()
         verifier_apparence()
+        verifier_langues()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

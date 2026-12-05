@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titre %}Erreur — Fiches de révision{% endblock %}
+{% block titre %}Erreur — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <section class="panneau etroit">
-    <h1>Oups</h1>
+    <h1>{{ tr("Oups") }}</h1>
     <p>{{ message }}</p>
-    <p><a class="bouton" href="/accueil">Retour à l'accueil</a></p>
+    <p><a class="bouton" href="/accueil">{{ tr("Retour à l'accueil") }}</a></p>
   </section>
 {% endblock %}

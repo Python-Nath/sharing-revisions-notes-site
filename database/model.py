@@ -180,3 +180,10 @@ class Appearance(db.Model):
 
     user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
     theme = db.Column(db.String(16), nullable=False)
+
+
+class LanguagePreference(db.Model):
+    """Langue de l’interface choisie dans les paramètres du compte."""
+
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
+    language = db.Column(db.String(8), nullable=False)

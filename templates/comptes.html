@@ -1,48 +1,48 @@
 {% extends "base.html" %}
-{% block titre %}{{ titre }} — Fiches de révision{% endblock %}
+{% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <section class="intro">
-    <h1>{{ titre }}</h1>
+    <h1>{{ tr(titre) }}</h1>
     <div class="ligne-actions">
-      {% if peut_roles %}<a class="bouton" href="{{ url_for('admin.compte_formulaire') }}">Créer un compte</a>{% endif %}
-      <a class="bouton bouton-secondaire" href="{{ prefix }}/dashboard">Retour aux fiches</a>
+      {% if peut_roles %}<a class="bouton" href="{{ url_for('admin.compte_formulaire') }}">{{ tr("Créer un compte") }}</a>{% endif %}
+      <a class="bouton bouton-secondaire" href="{{ prefix }}/dashboard">{{ tr("Retour aux fiches") }}</a>
     </div>
   </section>
   <section class="panneau">
-    <h2>Rechercher un compte</h2>
+    <h2>{{ tr("Rechercher un compte") }}</h2>
     <form id="form-recherche" class="recherche">
-      <label class="champ">Nom, prénom ou identifiant
+      <label class="champ">{{ tr("Nom, prénom ou identifiant") }}
         <input type="search" name="q" maxlength="80" autocomplete="off">
       </label>
-      <label class="champ">Rôle
+      <label class="champ">{{ tr("Rôle") }}
         <select name="role">
-          <option value="">Tous</option>
-          <option value="user">Élève</option>
-          <option value="moderator">Modérateur</option>
-          <option value="admin">Administrateur</option>
-          <option value="owner">Propriétaire</option>
+          <option value="">{{ tr("Tous") }}</option>
+          <option value="user">{{ tr("Élève") }}</option>
+          <option value="moderator">{{ tr("Modérateur") }}</option>
+          <option value="admin">{{ tr("Administrateur") }}</option>
+          <option value="owner">{{ tr("Propriétaire") }}</option>
         </select>
       </label>
-      <label class="champ">État
+      <label class="champ">{{ tr("État") }}
         <select name="etat">
-          <option value="">Tous</option>
-          <option value="actif">Actif</option>
-          <option value="suspendu">Suspendu</option>
+          <option value="">{{ tr("Tous") }}</option>
+          <option value="actif">{{ tr("Actif") }}</option>
+          <option value="suspendu">{{ tr("Suspendu") }}</option>
         </select>
       </label>
-      <button id="bouton-tous" class="bouton bouton-secondaire" type="button">Tout afficher</button>
+      <button id="bouton-tous" class="bouton bouton-secondaire" type="button">{{ tr("Tout afficher") }}</button>
     </form>
   </section>
   <p id="statut" class="statut" role="status"></p>
-  <div class="table-scroll" role="region" aria-label="Tableau des comptes" tabindex="0">
+  <div class="table-scroll" role="region" aria-label="{{ tr('Tableau des comptes') }}" tabindex="0">
     <table class="comptes">
       <thead>
         <tr>
-          <th scope="col">Nom</th>
-          <th scope="col">Identifiant</th>
-          <th scope="col">Rôle</th>
-          <th scope="col">État</th>
-          <th scope="col">Actions</th>
+          <th scope="col">{{ tr("Nom") }}</th>
+          <th scope="col">{{ tr("Identifiant") }}</th>
+          <th scope="col">{{ tr("Rôle") }}</th>
+          <th scope="col">{{ tr("État") }}</th>
+          <th scope="col">{{ tr("Actions") }}</th>
         </tr>
       </thead>
       <tbody id="corps-comptes"></tbody>

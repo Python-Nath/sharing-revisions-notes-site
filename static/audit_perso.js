@@ -97,9 +97,9 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function statut(valeur, responsable) {
-    if (valeur === "valide") return "Validé" + (responsable ? " par " + responsable : "");
+    if (valeur === "valide") return tr("Validé") + (responsable ? " par " + responsable : "");
     if (valeur === "pris") return "Pris en charge" + (responsable ? " par " + responsable : "");
-    return "En attente";
+    return tr("En attente");
   }
 
   function peindre() {
@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const commentaires = resume.commentaires || {};
     const zone = vider("zone-resume");
     zone.append(
-      carte("Fiches", nombre(resume.fiches)),
+      carte(tr("Fiches"), nombre(resume.fiches)),
       carte("Volume", octets(resume.octets)),
       carte("Étoiles reçues", nombre(resume.etoiles)),
       carte("Téléchargements", nombre(resume.telechargements), "de tes fiches"),
@@ -144,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function () {
       : "Aucune de tes fiches n'a encore d'étoile.";
 
     vider("zone-fiches").append(tableau(
-      ["Titre", "Cours", "Étoiles", "Commentaires", "Taille"],
+      [tr("Titre"), tr("Cours"), tr("Étoiles"), tr("Commentaires"), "Taille"],
       (audit.liste || []).map(function (fiche) {
         const suivi = fiche.commentaires || {};
         const detail = nombre(suivi.ouverts) + " ouverts, "
@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", function () {
     ));
 
     vider("zone-commentaires").append(tableau(
-      ["Fiche", "Commentaire", "Visible par", "État", "Quand"],
+      ["Fiche", "Commentaire", "Visible par", tr("État"), "Quand"],
       (audit.commentaires_recents || []).map(function (ligne) {
         return [
           ligne.fiche + (ligne.matiere ? " · " + ligne.matiere : ""),

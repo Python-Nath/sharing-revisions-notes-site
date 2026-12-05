@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% block titre %}{{ titre }} — Fiches de révision{% endblock %}
+{% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <section class="intro" id="zone-pilotage">
-    <h1>Audit du site</h1>
-    <p><a href="{{ url_for('owner.developers_page') }}">Gérer les développeurs</a></p>
-    <p>Bonjour {{ profil.name }} {{ profil.surname }}. Ce relevé est réservé au propriétaire.</p>
+    <h1>{{ tr("Audit du site") }}</h1>
+    <p><a href="{{ url_for('owner.developers_page') }}">{{ tr("Gérer les développeurs") }}</a></p>
+    <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. Ce relevé est réservé au propriétaire.</p>
     <p id="etat-site" class="note"></p>
     <details class="menu-liste">
-      <summary>Pilotage</summary>
+      <summary>{{ tr("Pilotage") }}</summary>
       <div class="menu-panneau">
-        <button id="bouton-site" type="button">Suspendre le site</button>
-        <button id="bouton-actualiser" type="button">Actualiser</button>
-        <a href="/admin/dashboard">Modérer les fiches</a>
-        <a href="/admin/comptes-page">Gérer les comptes</a>
+        <button id="bouton-site" type="button">{{ tr("Suspendre le site") }}</button>
+        <button id="bouton-actualiser" type="button">{{ tr("Actualiser") }}</button>
+        <a href="/admin/dashboard">{{ tr("Modérer les fiches") }}</a>
+        <a href="/admin/comptes-page">{{ tr("Gérer les comptes") }}</a>
       </div>
     </details>
   </section>
   <p id="statut" class="statut" role="status"></p>
 
   <div class="onglets" role="tablist" aria-label="Sections de l'audit">
-    <button type="button" role="tab" data-onglet="vue" aria-selected="true">Vue d'ensemble</button>
-    <button type="button" role="tab" data-onglet="sessions" aria-selected="false">Sessions</button>
-    <button type="button" role="tab" data-onglet="contenu" aria-selected="false">Contenu</button>
-    <button type="button" role="tab" data-onglet="etoiles" aria-selected="false">Étoiles</button>
-    <button type="button" role="tab" data-onglet="securite" aria-selected="false">Sécurité</button>
+    <button type="button" role="tab" data-onglet="vue" aria-selected="true">{{ tr("Vue d'ensemble") }}</button>
+    <button type="button" role="tab" data-onglet="sessions" aria-selected="false">{{ tr("Sessions") }}</button>
+    <button type="button" role="tab" data-onglet="contenu" aria-selected="false">{{ tr("Contenu") }}</button>
+    <button type="button" role="tab" data-onglet="etoiles" aria-selected="false">{{ tr("Étoiles") }}</button>
+    <button type="button" role="tab" data-onglet="securite" aria-selected="false">{{ tr("Sécurité") }}</button>
   </div>
 
   <div id="onglet-vue" class="onglet">
     <section class="panneau">
-      <h2>Vue d'ensemble</h2>
+      <h2>{{ tr("Vue d'ensemble") }}</h2>
       <div id="graphiques" class="graphiques"></div>
     </section>
   </div>
 
   <div id="onglet-sessions" class="onglet" hidden>
   <section class="panneau">
-    <h2>Utilisateurs connectés</h2>
+    <h2>{{ tr("Utilisateurs connectés") }}</h2>
     <p class="note">Une session reste dans la liste jusqu'à expiration du jeton ou déconnexion. « En ligne » veut dire une activité dans les 15 dernières minutes. La page se rafraîchit toute seule.</p>
     <div id="zone-sessions"></div>
   </section>
@@ -44,41 +44,41 @@
 
   <div id="onglet-contenu" class="onglet" hidden>
   <section class="panneau">
-    <h2>Stockage</h2>
+    <h2>{{ tr("Stockage") }}</h2>
     <div id="zone-stockage" class="grille-stats"></div>
   </section>
 
   <section class="panneau">
-    <h2>Comptes</h2>
+    <h2>{{ tr("Comptes") }}</h2>
     <div id="zone-comptes" class="grille-stats"></div>
     <p id="zone-anciennete" class="note"></p>
   </section>
 
   <section class="panneau">
-    <h2>Activité</h2>
+    <h2>{{ tr("Activité") }}</h2>
     <div id="zone-activite" class="grille-stats"></div>
-    <h3>Comptes qui publient le plus</h3>
+    <h3>{{ tr("Comptes qui publient le plus") }}</h3>
     <div id="zone-auteurs"></div>
-    <h3>Comptes qui téléchargent le plus</h3>
+    <h3>{{ tr("Comptes qui téléchargent le plus") }}</h3>
     <div id="zone-lecteurs"></div>
   </section>
 
   <section class="panneau">
-    <h2>Contenu</h2>
+    <h2>{{ tr("Contenu") }}</h2>
     <div id="zone-contenu" class="grille-stats"></div>
-    <h3>Par matière</h3>
+    <h3>{{ tr("Par matière") }}</h3>
     <div id="zone-matieres"></div>
-    <h3>Par classe</h3>
+    <h3>{{ tr("Par classe") }}</h3>
     <div id="zone-classes"></div>
-    <h3>Par type de fichier</h3>
+    <h3>{{ tr("Par type de fichier") }}</h3>
     <div id="zone-extensions"></div>
-    <h3>Plus gros fichiers</h3>
+    <h3>{{ tr("Plus gros fichiers") }}</h3>
     <div id="zone-gros"></div>
-    <h3>Fiches les plus récentes</h3>
+    <h3>{{ tr("Fiches les plus récentes") }}</h3>
     <div id="zone-recentes"></div>
-    <h3>Cours sans fiche</h3>
+    <h3>{{ tr("Cours sans fiche") }}</h3>
     <div id="zone-vides"></div>
-    <h3>Fichiers orphelins</h3>
+    <h3>{{ tr("Fichiers orphelins") }}</h3>
     <p class="note">Présents dans uploads/ mais rattachés à aucune fiche valide.</p>
     <div id="zone-orphelins"></div>
     <p id="zone-types" class="note"></p>
@@ -87,23 +87,23 @@
 
   <div id="onglet-etoiles" class="onglet" hidden>
   <section class="panneau">
-    <h2>Étoiles</h2>
+    <h2>{{ tr("Étoiles") }}</h2>
     <p class="note">La fiche la plus étoilée du site, puis la ou les fiches en tête de chaque matière.</p>
     <div id="zone-etoiles" class="grille-stats"></div>
-    <h3>La plus étoilée</h3>
+    <h3>{{ tr("La plus étoilée") }}</h3>
     <div id="zone-etoile-globale"></div>
-    <h3>En tête par matière</h3>
+    <h3>{{ tr("En tête par matière") }}</h3>
     <div id="zone-etoiles-matiere"></div>
   </section>
   </div>
 
   <div id="onglet-securite" class="onglet" hidden>
   <section class="panneau">
-    <h2>Sécurité</h2>
+    <h2>{{ tr("Sécurité") }}</h2>
     <div id="zone-securite" class="grille-stats"></div>
-    <h3>Identifiants bloqués après trop d'échecs</h3>
+    <h3>{{ tr("Identifiants bloqués après trop d'échecs") }}</h3>
     <div id="zone-bloques"></div>
-    <h3>Comptes suspendus</h3>
+    <h3>{{ tr("Comptes suspendus") }}</h3>
     <div id="zone-bannis"></div>
   </section>
   </div>
