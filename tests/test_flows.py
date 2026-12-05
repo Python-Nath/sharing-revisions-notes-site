@@ -752,14 +752,13 @@ def verifier_comptes_et_signalements():
     from PIL import Image
 
     from database.model import IssueReport
-    from utils.code_reviews import required_reviews
 
     admin = app.test_client()
     owner = app.test_client()
     student = app.test_client()
     reporter = app.test_client()
     admin_headers = connecter(admin, "admin", "MotDePasse-Test-9")
-    owner_headers = connecter(owner, "proprietaire", "MotDePasse-Test-9")
+    connecter(owner, "proprietaire", "MotDePasse-Test-9")
     reporter_headers = connecter(reporter, "eleve", "MotDePasse-Test-9")
     verifier(admin.get("/admin/comptes/creer").status_code == 200, "formulaire de compte indisponible")
     account = {"name": "Anne", "surname": "Test", "username": "nouvelle", "password": "Temporaire-987", "role": "user"}
@@ -791,52 +790,16 @@ def verifier_comptes_et_signalements():
     verifier(reporter.post(report_url, data={**data, "image": (image, "capture.png")}, headers=reporter_headers).status_code == 201, "envoi impossible")
     with app.app_context():
         report_id = IssueReport.query.one().id
-        developer_id = User.query.filter_by(username="eleve").one().id
     report_image = f"/contact/signalements/{report_id}/image"
     verifier(reporter.get(report_image).status_code == 403, "capture accessible à un élève")
-    developers_url = "/owner/developpeurs"
-    verifier(owner.get(developers_url).status_code == 200, "gestion développeurs indisponible")
-    assignment = {"user_id": developer_id, "github_login": "dev-test", "action": "attribuer"}
-    verifier(admin.post(developers_url, data=assignment, headers=admin_headers).status_code == 403, "attribution par un admin")
-    verifier(owner.post(developers_url, data=assignment, headers=owner_headers).status_code == 200, "attribution impossible")
-    verifier(reporter.get("/contact/signalements").status_code == 200, "liste privée indisponible")
-    capture = reporter.get(report_image)
+    verifier(admin.get("/contact/signalements").status_code == 403, "liste privée accessible à un administrateur")
+    verifier(admin.get(report_image).status_code == 403, "capture accessible à un administrateur")
+    verifier(owner.get("/contact/signalements").status_code == 200, "liste privée indisponible")
+    capture = owner.get(report_image)
     verifier(capture.status_code == 200 and capture.mimetype == "image/png", "capture indisponible")
-    verifier([required_reviews(n) for n in range(5)] == [0, 0, 1, 2, 2], "seuil de révision incorrect")
-    revisions_url = "/developpement/revisions"
-    revision = "a" * 40
-    cli = app.test_cli_runner()
-    command = ["verifier-revision", revision]
-    proposal = {"action": "proposer", "revision": revision, "summary": "Correction test"}
-    approval = {"action": "approuver", "revision": revision}
-    verifier(admin.post(revisions_url, data=proposal, headers=admin_headers).status_code == 403, "proposition sans accès développeur")
-    verifier(reporter.get(revisions_url).status_code == 200, "page des propositions indisponible")
-    verifier(cli.invoke(args=command).exit_code != 0, "révision inconnue autorisée")
-    verifier(reporter.post(revisions_url, data=proposal, headers=reporter_headers).status_code == 200, "proposition refusée")
-    verifier(cli.invoke(args=command).exit_code == 0, "un seul développeur doit pouvoir déployer")
-    verifier(reporter.post(revisions_url, data=approval, headers=reporter_headers).status_code == 403, "auto-approbation possible")
-
-    with app.app_context():
-        admin_id = User.query.filter_by(username="admin").one().id
-        moderator_id = User.query.filter_by(username="moderateur").one().id
-    moderator = app.test_client()
-    moderator_headers = connecter(moderator, "moderateur", "MotDePasse-Test-9")
-    admin_dev = {"action": "attribuer", "user_id": admin_id, "github_login": "dev-admin"}
-    moderator_dev = {"action": "attribuer", "user_id": moderator_id, "github_login": "dev-modo"}
-    verifier(owner.post(developers_url, data=admin_dev, headers=owner_headers).status_code == 200, "deuxième développeur refusé")
-    verifier(cli.invoke(args=command).exit_code != 0, "seuil d’une approbation ignoré")
-    verifier(admin.post(revisions_url, data=approval, headers=admin_headers).status_code == 200, "première approbation refusée")
-    verifier(cli.invoke(args=command).exit_code == 0, "une approbation doit suffire pour deux développeurs")
-    verifier(admin.post(revisions_url, data=approval, headers=admin_headers).status_code == 409, "approbation comptée deux fois")
-    verifier(owner.post(developers_url, data=moderator_dev, headers=owner_headers).status_code == 200, "troisième développeur refusé")
-    verifier(cli.invoke(args=command).exit_code != 0, "seuil de deux approbations ignoré")
-    verifier(moderator.post(revisions_url, data=approval, headers=moderator_headers).status_code == 200, "seconde approbation refusée")
-    verifier(cli.invoke(args=command).exit_code == 0, "deux approbations doivent suffire pour trois développeurs")
-    verifier(admin.post(revisions_url, data={**proposal, "revision": "b" * 40}, headers=admin_headers).status_code == 200, "nouvelle révision refusée")
-    verifier(cli.invoke(args=["verifier-revision", "b" * 40]).exit_code != 0, "approbations réutilisées sur un autre SHA")
-    verifier(owner.post(developers_url, data={**assignment, "action": "retirer"}, headers=owner_headers).status_code == 200, "retrait impossible")
-    verifier(reporter.get(report_image).status_code == 403, "accès conservé après retrait")
-    verifier(cli.invoke(args=command).exit_code != 0, "révision de l’auteur retiré encore déployable")
+    verifier("developpeur" not in owner.get("/auth/me").get_json(), "ancien accès encore exposé")
+    verifier(owner.get("/owner/developpeurs").status_code == 404, "ancienne gestion encore disponible")
+    verifier(owner.get("/developpement/revisions").status_code == 404, "anciennes révisions encore accessibles")
 
 
 def verifier_import_historique():

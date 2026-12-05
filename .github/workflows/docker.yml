@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       revision:
-        description: SHA complet de la révision déjà approuvée sur le serveur
+        description: SHA complet du commit publié sur main
         required: true
         type: string
 
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Déployer la révision approuvée
+      - name: Déployer le commit
         shell: bash
         env:
           REVISION: ${{ inputs.revision }}

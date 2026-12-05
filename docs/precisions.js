@@ -292,23 +292,3 @@ preciser("contact/routes.py", "submit_contact", [
   "Vérifier la taille, les dimensions et le format de la capture si elle est fournie.",
   "Enregistrer le signalement dans la liste privée."
 ]);
-
-preciser("owner/routes.py", "developers_page", [
-  ["active_count", "Nombre de développeurs désignés dont le compte est actif."],
-  ["developer", "Association entre l’identifiant du compte et son identifiant GitHub."],
-  ["action", "Attribuer ou retirer l’accès au site."]
-], [
-  "Contrôler le rôle propriétaire.",
-  "Enregistrer l’attribution ou le retrait demandé.",
-  "Afficher le seuil calculé avec l’effectif actif."
-]);
-
-preciser("utils/code_reviews.py", "review_status", [
-  ["proposal", "Révision Git soumise par un développeur."],
-  ["active_ids", "Comptes actuellement désignés et actifs."],
-  ["votes", "Approbations distinctes des autres développeurs actifs."]
-], [
-  "Compter les développeurs actifs et calculer le seuil.",
-  "Écarter l’auteur et les comptes ayant perdu leur accès.",
-  "Retourner le nombre d’approbations et l’autorisation de déployer."
-]);

@@ -836,13 +836,7 @@ ajouter("python", "contact/routes.py", "fonction", "submit_contact", "submit_con
   "Stocke un signalement privé et sa capture.",
   "Contrôle la session et le CSRF, valide la priorité, le titre et le texte, vérifie le contenu de l’image, puis écrit le signalement dans SQLite.");
 
-ajouter("python", "owner/routes.py", "fonction", "developers_page", "developers_page()",
-  "Gère l’association entre comptes du site et identifiants GitHub.",
-  "Vérifie le rôle propriétaire. Affiche l’effectif actif et son seuil, enregistre les attributions ou le retrait.");
 
-ajouter("python", "utils/code_reviews.py", "fonction", "review_status", "review_status(proposal)",
-  "Calcule si une révision est approuvée sur le serveur.",
-  "Compte les développeurs actifs, puis les approbations distinctes toujours valides, en excluant l’auteur. La commande Flask de déploiement consulte ce statut.");
 
 
 ajouter("python", "database/migration.py", "fonction", "seed_courses", "seed_courses()",

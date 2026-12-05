@@ -4,17 +4,11 @@ Les administrateurs ne voient pas cette page. Eux aussi sont coupés quand le
 site est suspendu.
 """
 
-import re
-
-from flask import Blueprint, jsonify, render_template, request, url_for
+from flask import Blueprint, jsonify, render_template, request
 from flask_jwt_extended import jwt_required
-from sqlalchemy.exc import IntegrityError
-
-from database.model import Developer, User, db
 
 from utils.access import require_roles, require_user
 from utils.audit import collecter_audit
-from utils.code_reviews import active_developers, required_reviews
 from utils.site_gate import definir_suspension
 from utils.users import public_profile
 
@@ -69,44 +63,3 @@ def basculer_site():
         return jsonify({"error": "Indique suspendu avec true ou false."}), 400
     definir_suspension(data["suspendu"], user.username)
     return jsonify(collecter_audit()), 200
-
-
-@owner_bp.route("/developpeurs", methods=["GET", "POST"])
-@jwt_required()
-def developers_page():
-    _owner, error = _owner_only()
-    if error:
-        return error
-    active_count = active_developers().count()
-    if request.method == "GET":
-        return render_template(
-            "developpeurs.html",
-            comptes=User.query.order_by(User.username).all(),
-            developpeurs={dev.user_id: dev.github_login for dev in Developer.query.all()},
-            validations=required_reviews(active_count),
-        )
-
-    action = request.form.get("action")
-    account = db.session.get(User, request.form.get("user_id", ""))
-    if account is None:
-        return jsonify(error="Compte introuvable."), 404
-    developer = db.session.get(Developer, account.id)
-    if action == "retirer":
-        if developer:
-            db.session.delete(developer)
-    elif action == "attribuer":
-        login = request.form.get("github_login", "").strip().lower()
-        if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?", login) or "--" in login:
-            return jsonify(error="Indique un identifiant GitHub valide."), 400
-        if developer is None:
-            developer = Developer(user_id=account.id)
-            db.session.add(developer)
-        developer.github_login = login
-    else:
-        return jsonify(error="Action non reconnue."), 400
-    try:
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        return jsonify(error="Cet identifiant GitHub est déjà attribué."), 409
-    return jsonify(redirect=url_for("owner.developers_page"))

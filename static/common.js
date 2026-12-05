@@ -755,14 +755,11 @@ function remplirNavigation() {
         parametres.href = "/auth/parametres";
         parametres.textContent = tr("Paramètres");
         panneauCompte.append(espace, parametres, motDePasse);
-        if (compte.developpeur) {
+        if (compte.role === "owner") {
           const signalements = document.createElement("a");
           signalements.href = "/contact/signalements";
           signalements.textContent = tr("Signalements");
-          const revisions = document.createElement("a");
-          revisions.href = "/developpement/revisions";
-          revisions.textContent = tr("Révisions à déployer");
-          panneauCompte.append(signalements, revisions);
+          panneauCompte.append(signalements);
         }
       }
       const sortie = document.createElement("a");
@@ -819,7 +816,8 @@ document.addEventListener("DOMContentLoaded", function () {
         corps.set(event.submitter.name, event.submitter.value);
       }
       boutons.forEach(function (bouton) { bouton.disabled = true; });
-      const reponse = await api(formulaire.action, { method: "POST", body: corps });
+      const destination = formulaire.getAttribute("action") || window.location.href;
+      const reponse = await api(destination, { method: "POST", body: corps });
       boutons.forEach(function (bouton) { bouton.disabled = false; });
       if (reponse.ok && reponse.data.redirect) {
         window.location.assign(reponse.data.redirect);

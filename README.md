@@ -21,7 +21,7 @@ Site de fiches de révision entre élèves. On choisit une matière, une classe 
 
 ## Architecture
 
-Flask sert les pages HTML et l’API. Une seule base SQLite, `instance/users.db`, conserve les comptes, les séances, les cours, les fiches et leurs documents, les étoiles, les commentaires, les signalements et leur image, les approbations et la suspension du site. Le seul dossier de données est `instance/`. Il conserve aussi la clé JWT locale quand le service ne la reçoit pas dans son environnement.
+Flask sert les pages HTML et l’API. Une seule base SQLite, `instance/users.db`, conserve les comptes, les sessions, les cours, les fiches et leurs documents, les étoiles, les commentaires, les signalements avec leurs images, ainsi que l’état de suspension du site. Le seul dossier de données est `instance/`. Il conserve aussi la clé JWT locale quand le service ne la reçoit pas dans son environnement.
 
 - `app.py` initialise Flask, la base et les protections de session.
 - `database/` contient les modèles, le catalogue initial des cours et les outils de reprise.
@@ -52,22 +52,9 @@ Ouvre **Administration → Comptes → Créer un compte** pour saisir le nom, le
 
 Les administrateurs gèrent les élèves et les modérateurs. Le propriétaire gère également les administrateurs. Chaque compte peut changer son propre mot de passe depuis son menu.
 
-## Signalements et collaboration
+## Signalements
 
-**Signaler un problème** est accessible aux comptes connectés. Le formulaire demande un titre, un texte et une priorité de 1 à 5. Il accepte une capture facultative PNG, JPEG ou WebP de 5 Mo maximum. Les signalements et leurs images sont stockés en SQLite. Le propriétaire et les développeurs désignés y accèdent depuis leur menu.
-
-### Modifications sur le serveur
-
-1. Dans **Audit du site → Gérer les développeurs**, le propriétaire désigne les comptes de l’équipe. L’administrateur du serveur donne aux développeurs un accès SSH au dépôt Git de travail du serveur. Le service de production et le dépôt de travail doivent être séparés.
-2. Chaque développeur travaille sur une branche de ce dépôt, puis soumet le SHA complet du commit dans **Révisions à déployer**. Les autres développeurs examinent le diff dans le dépôt du serveur avant d’approuver dans le site.
-3. Un auteur actif peut déployer sans approbation s’il est le seul développeur actif. Avec 2 développeurs, il faut 1 approbation. À partir de 3, il en faut 2. Sans développeur actif, aucune nouvelle révision ne peut être proposée. Une nouvelle révision a son propre SHA et ses propres approbations.
-4. L’opérateur du serveur lance la commande ci-dessous depuis une copie de confiance de la configuration de déploiement. Elle vérifie les approbations dans le conteneur actif, construit et teste le commit exact, puis revérifie les approbations avant de remplacer le conteneur.
-
-```sh
-sh deploy/deployer-revision.sh /chemin/du/depot-git-serveur SHA_COMPLET
-```
-
-Réserve l’accès Docker et les droits sur la configuration de production à l’opérateur. Les développeurs poussent leurs branches vers le dépôt de travail du serveur. Le flux de validation du site utilise les comptes du site.
+**Signaler un problème** est accessible aux comptes connectés. Le formulaire demande un titre, un texte et une priorité de 1 à 5. Il accepte une capture facultative PNG, JPEG ou WebP de 5 Mo maximum. Les signalements et leurs images sont stockés en SQLite. Le propriétaire les consulte depuis **Signalements** dans son menu.
 
 ### Installer Docker sur le serveur
 
@@ -127,7 +114,7 @@ curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
 
 ### Déclencher un déploiement depuis GitHub
 
-Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur lit le code depuis son propre dépôt Git, vérifie les approbations dans le conteneur actif, construit l’image et lance les tests avant de remplacer le conteneur.
+Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur vérifie que le commit appartient à la branche GitHub `main` récupérée sur le serveur, construit son image et lance les tests avant de remplacer le conteneur.
 
 Crée une clé de déploiement dédiée. Dans `authorized_keys` du compte de déploiement, configure sa clé publique avec une commande forcée, en adaptant les deux chemins au serveur :
 
@@ -135,7 +122,7 @@ Crée une clé de déploiement dédiée. Dans `authorized_keys` du compte de dé
 restrict,command="sh /chemin/de/confiance/deploy/ssh-deploiement.sh /chemin/du/depot-git-serveur" ssh-ed25519 CLE_PUBLIQUE
 ```
 
-Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Récupère le code dans le dépôt de travail du serveur avec `git fetch origin main`, soumets le SHA dans le site et recueille les approbations. Lance ensuite **Déploiement Docker du site** sur `main` avec ce SHA. Le workflow **Tests Docker** construit l’image et vérifie les parcours sur GitHub.
+Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Récupère la branche GitHub sur le serveur avec `git fetch origin main` (dans un clone configuré pour suivre `origin/main`). Lance ensuite **Déploiement Docker du site** sur `main` avec le SHA complet du commit. Pour un déploiement depuis le serveur, utilise `sh deploy/deployer-revision.sh /chemin/du/depot-git-serveur SHA_COMPLET`. Le workflow **Tests Docker** construit l’image et vérifie les parcours sur GitHub.
 
 Compose monte un seul volume nommé `instance` dans le dossier `/app/instance`. La base et la clé de session locale y sont conservées lors du remplacement du conteneur. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
 

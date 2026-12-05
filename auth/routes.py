@@ -21,7 +21,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from sqlalchemy.dialects.sqlite import insert
 
-from database.model import Appearance, Developer, LanguagePreference, User, db
+from database.model import Appearance, LanguagePreference, User, db
 from utils.access import destination_sure, home_for_role, require_user
 from utils.appearance import THEMES, account_theme
 from utils.http import safe_next_url
@@ -168,7 +168,6 @@ def me():
     profile = public_profile(user)
     profile["theme"] = account_theme(user)
     profile["language"] = account_language(user)
-    profile["developpeur"] = user.role == "owner" or db.session.get(Developer, user.id) is not None
     return jsonify(profile), 200
 
 

@@ -3,7 +3,7 @@
 {% block contenu %}
   <section class="panneau">
     <h1>{{ tr("Signaler un problème") }}</h1>
-    <p>{{ tr("Ton signalement sera visible par le propriétaire et les développeurs.") }}</p>
+    <p>{{ tr("Ton signalement sera visible par le propriétaire.") }}</p>
     <form action="{{ url_for('contact.submit_contact') }}" method="post" enctype="multipart/form-data" class="formulaire" data-api-form>
       <label class="champ">{{ tr("Titre") }} <input name="title" maxlength="100" required></label>
       <label class="champ">{{ tr("Que se passe-t-il ?") }} <textarea name="message" rows="6" maxlength="4000" required></textarea></label>

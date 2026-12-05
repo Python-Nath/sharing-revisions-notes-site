@@ -88,11 +88,8 @@ ajouter("guide", "Gestion du site", "parcours", "Créer ou modifier un compte", 
 
 ajouter("guide", "Gestion du site", "parcours", "Signaler un problème", "Navigation → Signaler un problème",
   "Envoie un titre, du texte, une priorité de 1 à 5 et une capture facultative.",
-  "Connecte-toi puis décris le problème. Une capture PNG, JPEG ou WebP de 5 Mo maximum peut accompagner le message. Le propriétaire et les développeurs désignés retrouvent les messages dans Signalements.");
+  "Connecte-toi puis décris le problème. Une capture PNG, JPEG ou WebP de 5 Mo maximum peut accompagner le message. Le propriétaire retrouve les messages dans Signalements.");
 
-ajouter("guide", "Gestion du site", "parcours", "Collaborer sur le code", "Menu du compte → Révisions à déployer",
-  "Les développeurs soumettent et approuvent les révisions du dépôt de travail du serveur.",
-  "Propose le SHA complet du commit. Un seul développeur actif peut déployer sans approbation. Avec 2 développeurs, il faut 1 approbation. À partir de 3, il en faut 2. L’opérateur vérifie les approbations et déploie l’image du commit exact.");
 
 
 ajouter("guide", "Premiers pas", "préférence", "Choisir un thème", "Menu du compte → Paramètres",

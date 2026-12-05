@@ -31,7 +31,6 @@ from moderator.routes import moderator_bp
 from owner.routes import owner_bp
 from users.routes import users_bp
 from contact.routes import contact_bp
-from contact.code_routes import code_bp, register_review_command
 from utils.files import remember_download, resolve_download, store_upload
 from utils.http import error_response, redirect_to_login, wants_html
 
@@ -177,7 +176,7 @@ def create_app():
             "default-src 'self'; img-src 'self' data:; style-src 'self'; "
             "script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
-        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches", "/contact", "/developpement")):
+        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches", "/contact")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -275,8 +274,6 @@ def create_app():
     app.register_blueprint(fiches_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(contact_bp)
-    app.register_blueprint(code_bp)
-    register_review_command(app)
     register_storage_commands(app)
     return app
 

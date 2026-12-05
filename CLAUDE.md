@@ -28,9 +28,9 @@ Templates for auth live next to that blueprint (`template_folder="."`). The othe
 - `users_bp` `/users` : own uploads and downloads, edit, delete, personal audit.
 - `moderator_bp` `/moderator` : edit or delete any sheet, ban a student, search accounts.
 - `admin_bp` `/admin` : same moderation, plus role changes. Owner can open these pages too.
-- `owner_bp` `/owner` : site audit, suspension, developer assignments. Admins do not see it and are blocked while the site is suspended.
+- `owner_bp` `/owner` : site audit and suspension. Admins do not see it and are blocked while the site is suspended.
 - `fiches_bp` `/fiches` : toggle a star, list and post comments, claim, validate, remove.
-- `contact_bp` `/contact` : authenticated reports with optional validated images. The owner and assigned developers read the private report list and attachments.
+- `contact_bp` `/contact` : authenticated reports with optional validated images. Only the owner can read the private report list and attachments.
 
 `app.py` also serves `/accueil`, `POST /upload/...` and `GET /download/...`.
 
@@ -98,9 +98,9 @@ While the flag is true, `forcer_mot_de_passe()` allows only password change, log
 - `wants_html()` is false for `/info`, `/upload` and `/download`, and for non-GET. Those errors stay JSON.
 - Site suspension is stored in SQLite. Owner still passes. Login stays available so the owner can return.
 
-### Developer access
+### Deployment
 
-Developer membership is stored separately from account roles and assigned by the owner. Developers propose full Git commit hashes from a separate server repository. Distinct active developers approve proposals in the site. The operator uses deploy/deployer-revision.sh to verify the selected revision, build its image, run tests and replace the service. GitHub Actions can trigger this command through a dedicated SSH key with a forced command; the image is built on the server.
+GitHub Actions triggers Docker deployment for a commit present on the server’s `origin/main`. The server builds and tests that commit before replacing the container.
 
 ## Environment
 

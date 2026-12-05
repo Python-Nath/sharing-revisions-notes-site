@@ -21,7 +21,11 @@ if [ "$(git -C "$depot" rev-parse --verify "$revision^{commit}")" != "$revision"
     exit 2
 fi
 
-docker compose --project-directory "$racine" -f "$compose" exec -T site flask --app app verifier-revision "$revision"
+if ! git -C "$depot" merge-base --is-ancestor "$revision" refs/remotes/origin/main; then
+    echo "La révision doit appartenir à origin/main. Récupère d’abord la branche main depuis GitHub." >&2
+    exit 2
+fi
+
 source_dir=$(mktemp -d)
 trap 'rm -rf -- "$source_dir"' EXIT
 git -C "$depot" archive --output="$source_dir/revision.tar" "$revision"
@@ -30,5 +34,4 @@ tar -xf "$source_dir/revision.tar" -C "$source_dir/code"
 image="sharing-revisions-notes-site-local:$revision"
 docker build --tag "$image" "$source_dir/code"
 docker run --rm "$image" python tests/test_flows.py
-docker compose --project-directory "$racine" -f "$compose" exec -T site flask --app app verifier-revision "$revision"
 SITE_IMAGE="$image" docker compose --project-directory "$racine" -f "$compose" up --detach --wait --pull never

@@ -1,4 +1,4 @@
-"""Signalements privés destinés au propriétaire et à ses développeurs."""
+"""Signalements privés destinés au propriétaire."""
 
 import io
 
@@ -7,7 +7,7 @@ from flask_jwt_extended import jwt_required
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import defer
 
-from database.model import Developer, IssueReport, db
+from database.model import IssueReport, db
 from utils.access import require_user
 from utils.http import error_response
 
@@ -52,22 +52,22 @@ def submit_contact():
 
     db.session.add(report)
     db.session.commit()
-    return jsonify(message="Signalement transmis aux développeurs."), 201
+    return jsonify(message="Signalement transmis au propriétaire."), 201
 
 
-def _developer_only():
+def _owner_only():
     user, error = require_user()
     if error:
         return error
-    if user.role != "owner" and db.session.get(Developer, user.id) is None:
-        return error_response("Espace réservé aux développeurs", 403)
+    if user.role != "owner":
+        return error_response("Accès refusé", 403)
     return None
 
 
 @contact_bp.get("/signalements")
 @jwt_required()
 def reports_page():
-    error = _developer_only()
+    error = _owner_only()
     if error:
         return error
     reports = IssueReport.query.options(defer(IssueReport.image)).order_by(
@@ -79,7 +79,7 @@ def reports_page():
 @contact_bp.get("/signalements/<report_id>/image")
 @jwt_required()
 def report_image(report_id):
-    error = _developer_only()
+    error = _owner_only()
     if error:
         return error
     report = db.session.get(IssueReport, report_id)

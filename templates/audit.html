@@ -3,7 +3,6 @@
 {% block contenu %}
   <section class="intro" id="zone-pilotage">
     <h1>{{ tr("Audit du site") }}</h1>
-    <p><a href="{{ url_for('owner.developers_page') }}">{{ tr("Gérer les développeurs") }}</a></p>
     <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. {{ tr("Ce relevé est réservé au propriétaire.") }}</p>
     <p id="etat-site" class="note"></p>
     <details class="menu-liste">
