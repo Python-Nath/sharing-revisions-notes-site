@@ -3,6 +3,7 @@
 Site de fiches de révision entre élèves. On choisit une matière, une classe et une spécialité, on lit les fiches, on les télécharge, et un compte permet d'en publier.
 
 [Documentation](https://python-nath.github.io/sharing-revisions-notes-site/#guide-0)
+[Aperçu du site et des thèmes](docs/apercu.md)
 
 ## Fonctions
 
