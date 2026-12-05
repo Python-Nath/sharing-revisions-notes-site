@@ -102,4 +102,4 @@ ajouter("guide", "Premiers pas", "préférence", "Choisir un thème", "Menu du c
 
 ajouter("guide", "Premiers pas", "préférence", "Changer la langue", "Menu du compte → Paramètres → Langue",
   "Le français, l’anglais, l’espagnol, l’allemand et l’italien sont disponibles.",
-  "Sélectionne une langue puis enregistre. La page se recharge dans la langue choisie. Le réglage est associé à ton compte. Les contenus publiés conservent leur langue d’origine.");
+  "Sélectionne une langue puis enregistre. La page se recharge dans la langue choisie. Le réglage est associé à ton compte. Il s’applique aux menus, formulaires, messages, audits et pages légales. Les contenus publiés conservent leur langue d’origine.");

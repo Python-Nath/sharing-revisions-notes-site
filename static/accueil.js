@@ -90,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Envoi impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Envoi impossible"), "erreur");
         return;
       }
       formulaire.reset();

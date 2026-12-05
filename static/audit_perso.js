@@ -4,12 +4,12 @@ document.addEventListener("DOMContentLoaded", function () {
   let audit = lireJson("audit-data");
 
   function nombre(valeur) {
-    return Number(valeur || 0).toLocaleString("fr-FR");
+    return Number(valeur || 0).toLocaleString(document.documentElement.lang);
   }
 
   function octets(valeur) {
     const n = Number(valeur || 0);
-    const unites = ["o", "Ko", "Mo", "Go"];
+    const unites = [tr("o"), tr("Ko"), tr("Mo"), tr("Go")];
     let reste = n;
     let index = 0;
     while (reste >= 1024 && index < unites.length - 1) {
@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const texte = index === 0
       ? String(Math.round(reste))
-      : reste.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+      : reste.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 });
     return texte + " " + unites[index];
   }
 
@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!iso) return "—";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString("fr-FR");
+    return date.toLocaleString(document.documentElement.lang);
   }
 
   function vider(id) {
@@ -86,19 +86,19 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function cours(fiche) {
-    return [fiche.matiere, fiche.classe, fiche.specialite].filter(Boolean).join(" · ");
+    return [fiche.matiere, fiche.classe, fiche.specialite].filter(Boolean).map(tr).join(" · ");
   }
 
   function audience(valeur) {
-    if (valeur === "auteur") return "Tous les utilisateurs";
-    if (valeur === "equipe") return "Équipe";
-    if (valeur === "les_deux") return "Utilisateurs et équipe";
+    if (valeur === "auteur") return tr("Tous les utilisateurs");
+    if (valeur === "equipe") return tr("Équipe");
+    if (valeur === "les_deux") return tr("Utilisateurs et équipe");
     return valeur || "";
   }
 
   function statut(valeur, responsable) {
-    if (valeur === "valide") return tr("Validé") + (responsable ? " par " + responsable : "");
-    if (valeur === "pris") return "Pris en charge" + (responsable ? " par " + responsable : "");
+    if (valeur === "valide") return tr("Validé") + (responsable ? (" " + tr("par") + " ") + responsable : "");
+    if (valeur === "pris") return tr("Pris en charge") + (responsable ? (" " + tr("par") + " ") + responsable : "");
     return tr("En attente");
   }
 
@@ -109,12 +109,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const zone = vider("zone-resume");
     zone.append(
       carte(tr("Fiches"), nombre(resume.fiches)),
-      carte("Volume", octets(resume.octets)),
-      carte("Étoiles reçues", nombre(resume.etoiles)),
-      carte("Téléchargements", nombre(resume.telechargements), "de tes fiches"),
-      carte("Commentaires ouverts", nombre(commentaires.ouverts)),
-      carte("Pris en charge", nombre(commentaires.pris)),
-      carte("Validés", nombre(commentaires.valides))
+      carte(tr("Volume"), octets(resume.octets)),
+      carte(tr("Étoiles reçues"), nombre(resume.etoiles)),
+      carte(tr("Téléchargements"), nombre(resume.telechargements), tr("de tes fiches")),
+      carte(tr("Commentaires ouverts"), nombre(commentaires.ouverts)),
+      carte(tr("Pris en charge"), nombre(commentaires.pris)),
+      carte(tr("Validés"), nombre(commentaires.valides))
     );
     const graphique = document.getElementById("graphique-perso");
     if (graphique && typeof barreAnimee === "function") {
@@ -127,46 +127,46 @@ document.addEventListener("DOMContentLoaded", function () {
           fiche.titre,
           fiche.etoiles || 0,
           maxEtoiles || 1,
-          nombre(fiche.etoiles) + " étoiles"
+          nombre(fiche.etoiles) + (" " + tr("étoiles"))
         ));
       });
       if (!(audit.liste || []).length) {
         const vide = document.createElement("p");
         vide.className = "vide";
-        vide.textContent = "Aucune fiche à dessiner.";
+        vide.textContent = tr("Aucune fiche à dessiner.");
         graphique.append(vide);
       }
     }
     const plus = document.getElementById("zone-plus");
     plus.textContent = audit.plus_etoilee
-      ? "Ta fiche la plus étoilée : " + audit.plus_etoilee.titre
+      ? (tr("Ta fiche la plus étoilée :") + " ") + audit.plus_etoilee.titre
         + " (" + nombre(audit.plus_etoilee.etoiles) + ")."
-      : "Aucune de tes fiches n'a encore d'étoile.";
+      : tr("Aucune de tes fiches n'a encore d'étoile.");
 
     vider("zone-fiches").append(tableau(
-      [tr("Titre"), tr("Cours"), tr("Étoiles"), tr("Commentaires"), "Taille"],
+      [tr("Titre"), tr("Cours"), tr("Étoiles"), tr("Commentaires"), tr("Taille")],
       (audit.liste || []).map(function (fiche) {
         const suivi = fiche.commentaires || {};
-        const detail = nombre(suivi.ouverts) + " ouverts, "
-          + nombre(suivi.pris) + " pris, "
-          + nombre(suivi.valides) + " validés";
+        const detail = nombre(suivi.ouverts) + " " + tr("ouverts,") + " "
+          + nombre(suivi.pris) + " " + tr("pris,") + " "
+          + nombre(suivi.valides) + (" " + tr("validés"));
         return [fiche.titre, cours(fiche), nombre(fiche.etoiles), detail, octets(fiche.octets)];
       }),
-      "Tu n'as pas encore publié de fiche."
+      tr("Tu n'as pas encore publié de fiche.")
     ));
 
     vider("zone-commentaires").append(tableau(
-      ["Fiche", "Commentaire", "Visible par", tr("État"), "Quand"],
+      [tr("Fiche"), tr("Commentaire"), tr("Visible par"), tr("État"), tr("Quand")],
       (audit.commentaires_recents || []).map(function (ligne) {
         return [
-          ligne.fiche + (ligne.matiere ? " · " + ligne.matiere : ""),
+          ligne.fiche + (ligne.matiere ? " · " + tr(ligne.matiere) : ""),
           ligne.texte,
           audience(ligne.audience),
           statut(ligne.statut, ligne.responsable),
           dateCourte(ligne.le)
         ];
       }),
-      "Aucun commentaire à lire."
+      tr("Aucun commentaire à lire.")
     ));
   }
 
@@ -177,12 +177,12 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Relevé indisponible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Relevé indisponible"), "erreur");
         return;
       }
       audit = reponse.data;
       peindre();
-      afficherStatut("statut", "Relevé actualisé.", "ok");
+      afficherStatut("statut", tr("Relevé actualisé."), "ok");
     });
   });
 

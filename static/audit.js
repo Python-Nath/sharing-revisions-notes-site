@@ -5,12 +5,12 @@ document.addEventListener("DOMContentLoaded", function () {
   let enCours = false;
 
   function nombre(valeur) {
-    return Number(valeur || 0).toLocaleString("fr-FR");
+    return Number(valeur || 0).toLocaleString(document.documentElement.lang);
   }
 
   function octets(valeur) {
     const n = Number(valeur || 0);
-    const unites = ["o", "Ko", "Mo", "Go", "To"];
+    const unites = [tr("o"), tr("Ko"), tr("Mo"), tr("Go"), tr("To")];
     let reste = n;
     let index = 0;
     while (reste >= 1024 && index < unites.length - 1) {
@@ -19,19 +19,19 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const texte = index === 0
       ? String(Math.round(reste))
-      : reste.toLocaleString("fr-FR", { maximumFractionDigits: reste >= 10 ? 0 : 1 });
+      : reste.toLocaleString(document.documentElement.lang, { maximumFractionDigits: reste >= 10 ? 0 : 1 });
     return texte + " " + unites[index];
   }
 
   function detailOctets(valeur) {
-    return nombre(valeur) + " octets";
+    return nombre(valeur) + (" " + tr("octets"));
   }
 
   function dateCourte(iso) {
     if (!iso) return "—";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleString("fr-FR");
+    return date.toLocaleString(document.documentElement.lang);
   }
 
   function duree(secondes) {
@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function pourcent(part, total) {
     if (!total) return "0 %";
-    return (part / total * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %";
+    return (part / total * 100).toLocaleString(document.documentElement.lang, { maximumFractionDigits: 1 }) + " %";
   }
 
   function vider(id) {
@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function cours(fiche) {
-    return [fiche.matiere, fiche.classe, fiche.specialite].filter(Boolean).join(" · ");
+    return [fiche.matiere, fiche.classe, fiche.specialite].filter(Boolean).map(tr).join(" · ");
   }
 
   function peindre() {
@@ -139,10 +139,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const roles = comptes.par_role || {};
 
     const etat = document.getElementById("etat-site");
-    etat.textContent = "Relevé du " + dateCourte(audit.genere_le)
-      + " · processus démarré depuis " + duree(site.duree_secondes)
-      + " · session " + nombre(site.session_heures) + " h"
-      + " · cookie " + (site.cookie_securise ? "HTTPS seulement" : "aussi en HTTP");
+    etat.textContent = tr("Relevé du") + " " + dateCourte(audit.genere_le)
+      + " · " + tr("processus démarré depuis") + " " + duree(site.duree_secondes)
+      + " · " + tr("session") + " " + nombre(site.session_heures) + " h"
+      + " · " + tr("cookie") + " " + (site.cookie_securise ? tr("HTTPS seulement") : tr("aussi en HTTP"));
 
     const bouton = document.getElementById("bouton-site");
     if (site.suspendu) {
@@ -161,10 +161,10 @@ document.addEventListener("DOMContentLoaded", function () {
         banniere.className = "banniere";
         document.getElementById("zone-pilotage").prepend(banniere);
       }
-      banniere.textContent = "Le site est suspendu"
-        + (site.par ? " par " + site.par : "")
-        + (site.depuis ? " depuis le " + dateCourte(site.depuis) : "")
-        + ". Toi seul peux encore naviguer.";
+      banniere.textContent = tr("Le site est suspendu")
+        + (site.par ? (" " + tr("par") + " ") + site.par : "")
+        + (site.depuis ? (" " + tr("depuis le") + " ") + dateCourte(site.depuis) : "")
+        + ". " + tr("Toi seul peux encore naviguer.");
     } else if (banniere) {
       banniere.remove();
     }
@@ -173,23 +173,23 @@ document.addEventListener("DOMContentLoaded", function () {
     const grilleSessions = document.createElement("div");
     grilleSessions.className = "grille-stats";
     grilleSessions.append(
-      carte("En ligne", nombre(sessions.en_ligne), "activité < 15 min"),
-      carte("Personnes avec une session", nombre(sessions.personnes)),
-      carte("Sessions ouvertes", nombre(sessions.ouvertes)),
-      carte("Déconnectées, jeton encore en base", nombre(sessions.deconnectees))
+      carte(tr("En ligne"), nombre(sessions.en_ligne), tr("activité < 15 min")),
+      carte(tr("Personnes avec une session"), nombre(sessions.personnes)),
+      carte(tr("Sessions ouvertes"), nombre(sessions.ouvertes)),
+      carte(tr("Déconnectées, jeton encore en base"), nombre(sessions.deconnectees))
     );
     zoneSessions.append(grilleSessions);
     zoneSessions.append(tableau(
-      [tr("Nom"), tr("Identifiant"), tr("Rôle"), tr("État"), "Depuis", "Dernière activité", "Expire", "Navigateur"],
+      [tr("Nom"), tr("Identifiant"), tr("Rôle"), tr("État"), tr("Depuis"), tr("Dernière activité"), tr("Expire"), tr("Navigateur")],
       (sessions.liste || []).map(function (session) {
         const etatSession = document.createElement("span");
         if (session.suspendu) {
           etatSession.textContent = tr("Compte suspendu");
         } else if (session.en_ligne) {
           etatSession.className = "badge";
-          etatSession.textContent = "En ligne";
+          etatSession.textContent = tr("En ligne");
         } else {
-          etatSession.textContent = "Session ouverte";
+          etatSession.textContent = tr("Session ouverte");
         }
         return [
           session.nom,
@@ -202,61 +202,61 @@ document.addEventListener("DOMContentLoaded", function () {
           session.agent || "—"
         ];
       }),
-      "Personne n'est connecté."
+      tr("Personne n'est connecté.")
     ));
 
     const zoneStockage = vider("zone-stockage");
     zoneStockage.append(
-      carte("Fichiers envoyés", octets(stockage.uploads_octets), detailOctets(stockage.uploads_octets) + " · " + nombre(stockage.uploads_fichiers) + " fichiers"),
-      carte(tr("Fiches"), nombre(stockage.matiere_fichiers), "Fiches enregistrées"),
-      carte("Base SQLite", octets(stockage.base_octets), detailOctets(stockage.base_octets)),
-      carte("Dossier des données", octets(stockage.instance_octets), detailOctets(stockage.instance_octets)),
-      carte("Disque utilisé", pourcent(stockage.disque_utilise_octets, stockage.disque_total_octets), octets(stockage.disque_utilise_octets) + " sur " + octets(stockage.disque_total_octets)),
-      carte("Disque libre", octets(stockage.disque_libre_octets), detailOctets(stockage.disque_libre_octets)),
-      carte("Taille max d'un envoi", octets(site.envoi_max_octets), detailOctets(site.envoi_max_octets))
+      carte(tr("Fichiers envoyés"), octets(stockage.uploads_octets), detailOctets(stockage.uploads_octets) + " · " + nombre(stockage.uploads_fichiers) + " " + tr("fichiers")),
+      carte(tr("Fiches"), nombre(stockage.matiere_fichiers), tr("Fiches enregistrées")),
+      carte(tr("Base SQLite"), octets(stockage.base_octets), detailOctets(stockage.base_octets)),
+      carte(tr("Dossier des données"), octets(stockage.instance_octets), detailOctets(stockage.instance_octets)),
+      carte(tr("Disque utilisé"), pourcent(stockage.disque_utilise_octets, stockage.disque_total_octets), octets(stockage.disque_utilise_octets) + (" " + tr("sur") + " ") + octets(stockage.disque_total_octets)),
+      carte(tr("Disque libre"), octets(stockage.disque_libre_octets), detailOctets(stockage.disque_libre_octets)),
+      carte(tr("Taille max d'un envoi"), octets(site.envoi_max_octets), detailOctets(site.envoi_max_octets))
     );
 
     const zoneComptes = vider("zone-comptes");
     zoneComptes.append(
       carte(tr("Comptes"), nombre(comptes.total)),
-      carte("Actifs", nombre(comptes.actifs)),
-      carte("Suspendus", nombre(comptes.suspendus)),
-      carte("Élèves", nombre(roles.user)),
-      carte("Modérateurs", nombre(roles.moderator)),
-      carte("Administrateurs", nombre(roles.admin)),
-      carte("Propriétaires", nombre(roles.owner)),
-      carte("Créés en 24 h", nombre(comptes.crees_24h)),
-      carte("Créés en 7 jours", nombre(comptes.crees_7j)),
-      carte("Créés en 30 jours", nombre(comptes.crees_30j)),
-      carte("Ont publié", nombre(comptes.avec_envois)),
-      carte("Ont téléchargé", nombre(comptes.avec_telechargements)),
-      carte("Sans activité", nombre(comptes.sans_activite))
+      carte(tr("Actifs"), nombre(comptes.actifs)),
+      carte(tr("Suspendus"), nombre(comptes.suspendus)),
+      carte(tr("Élèves"), nombre(roles.user)),
+      carte(tr("Modérateurs"), nombre(roles.moderator)),
+      carte(tr("Administrateurs"), nombre(roles.admin)),
+      carte(tr("Propriétaires"), nombre(roles.owner)),
+      carte(tr("Créés en 24 h"), nombre(comptes.crees_24h)),
+      carte(tr("Créés en 7 jours"), nombre(comptes.crees_7j)),
+      carte(tr("Créés en 30 jours"), nombre(comptes.crees_30j)),
+      carte(tr("Ont publié"), nombre(comptes.avec_envois)),
+      carte(tr("Ont téléchargé"), nombre(comptes.avec_telechargements)),
+      carte(tr("Sans activité"), nombre(comptes.sans_activite))
     );
     const anciennete = document.getElementById("zone-anciennete");
     const ancien = comptes.plus_ancien;
     const recent = comptes.plus_recent;
     anciennete.textContent = ancien
-      ? "Plus ancien : " + ancien.username + " (" + dateCourte(ancien.le) + "). Plus récent : " + recent.username + " (" + dateCourte(recent.le) + ")."
-      : "Aucun compte daté.";
+      ? (tr("Plus ancien :") + " ") + ancien.username + " (" + dateCourte(ancien.le) + (tr("). Plus récent :") + " ") + recent.username + " (" + dateCourte(recent.le) + ")."
+      : tr("Aucun compte daté.");
 
     const zoneActivite = vider("zone-activite");
     zoneActivite.append(
-      carte("Envois enregistrés", nombre(activite.envois)),
-      carte("Téléchargements enregistrés", nombre(activite.telechargements)),
-      carte("Fiches distinctes téléchargées", nombre(activite.fiches_telechargees)),
-      carte("Envois perdus", nombre(activite.envois_perdus), "cités sur un compte, absents du disque")
+      carte(tr("Envois enregistrés"), nombre(activite.envois)),
+      carte(tr("Téléchargements enregistrés"), nombre(activite.telechargements)),
+      carte(tr("Fiches distinctes téléchargées"), nombre(activite.fiches_telechargees)),
+      carte(tr("Envois perdus"), nombre(activite.envois_perdus), tr("cités sur un compte, absents du disque"))
     );
     vider("zone-auteurs").append(tableau(
       [tr("Identifiant"), tr("Fiches")],
       (activite.top_auteurs || []).map(function (ligne) { return [ligne.username, nombre(ligne.nombre)]; }),
-      "Aucune publication."
+      tr("Aucune publication.")
     ));
     const etoiles = audit.etoiles || {};
     const zoneEtoiles = vider("zone-etoiles");
     if (zoneEtoiles) {
       zoneEtoiles.append(
-        carte("Étoiles posées", nombre(etoiles.total)),
-        carte("Matières avec une étoile", nombre((etoiles.par_matiere || []).length))
+        carte(tr("Étoiles posées"), nombre(etoiles.total)),
+        carte(tr("Matières avec une étoile"), nombre((etoiles.par_matiere || []).length))
       );
     }
     const globale = vider("zone-etoile-globale");
@@ -264,21 +264,21 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!etoiles.plus_etoilee) {
         const vide = document.createElement("p");
         vide.className = "vide";
-        vide.textContent = "Aucune fiche n'a encore d'étoile.";
+        vide.textContent = tr("Aucune fiche n'a encore d'étoile.");
         globale.append(vide);
       } else {
         const fiche = etoiles.plus_etoilee;
         globale.append(tableau(
           [tr("Titre"), tr("Auteur"), tr("Cours"), tr("Étoiles")],
           [[fiche.titre, fiche.auteur, cours(fiche), nombre(fiche.etoiles)]],
-          "Aucune fiche n'a encore d'étoile."
+          tr("Aucune fiche n'a encore d'étoile.")
         ));
       }
     }
     const parMatiere = [];
     (etoiles.par_matiere || []).forEach(function (groupe) {
       (groupe.fiches || []).forEach(function (fiche) {
-        parMatiere.push([groupe.matiere, fiche.titre, fiche.auteur, cours(fiche), nombre(fiche.etoiles)]);
+        parMatiere.push([tr(groupe.matiere), fiche.titre, fiche.auteur, cours(fiche), nombre(fiche.etoiles)]);
       });
     });
     const zoneMatieresEtoiles = vider("zone-etoiles-matiere");
@@ -286,98 +286,98 @@ document.addEventListener("DOMContentLoaded", function () {
       zoneMatieresEtoiles.append(tableau(
         [tr("Matière"), tr("Titre"), tr("Auteur"), tr("Cours"), tr("Étoiles")],
         parMatiere,
-        "Aucune matière n'a de fiche étoilée."
+        tr("Aucune matière n'a de fiche étoilée.")
       ));
     }
 
     vider("zone-lecteurs").append(tableau(
-      [tr("Identifiant"), "Téléchargements"],
+      [tr("Identifiant"), tr("Téléchargements")],
       (activite.top_lecteurs || []).map(function (ligne) { return [ligne.username, nombre(ligne.nombre)]; }),
-      "Aucun téléchargement."
+      tr("Aucun téléchargement.")
     ));
 
     const zoneContenu = vider("zone-contenu");
     zoneContenu.append(
-      carte("Fiches valides", nombre(contenu.fiches)),
-      carte("Matières", nombre(contenu.matieres)),
-      carte("Classes", nombre(contenu.classes)),
-      carte("Spécialités", nombre(contenu.specialites)),
-      carte("Cours vides", nombre(contenu.cours_vides)),
-      carte("JSON invalides", nombre(contenu.json_invalides)),
-      carte("Identifiants en double", nombre(contenu.doublons)),
-      carte("Fichiers manquants", nombre(contenu.fichiers_manquants)),
-      carte("Auteurs inconnus", nombre(contenu.auteurs_inconnus)),
-      carte("Taille moyenne", octets(contenu.taille_moyenne_octets), detailOctets(contenu.taille_moyenne_octets))
+      carte(tr("Fiches valides"), nombre(contenu.fiches)),
+      carte(tr("Matières"), nombre(contenu.matieres)),
+      carte(tr("Classes"), nombre(contenu.classes)),
+      carte(tr("Spécialités"), nombre(contenu.specialites)),
+      carte(tr("Cours vides"), nombre(contenu.cours_vides)),
+      carte(tr("JSON invalides"), nombre(contenu.json_invalides)),
+      carte(tr("Identifiants en double"), nombre(contenu.doublons)),
+      carte(tr("Fichiers manquants"), nombre(contenu.fichiers_manquants)),
+      carte(tr("Auteurs inconnus"), nombre(contenu.auteurs_inconnus)),
+      carte(tr("Taille moyenne"), octets(contenu.taille_moyenne_octets), detailOctets(contenu.taille_moyenne_octets))
     );
     vider("zone-matieres").append(tableau(
-      [tr("Matière"), tr("Fiches"), tr("Cours"), "Volume"],
+      [tr("Matière"), tr("Fiches"), tr("Cours"), tr("Volume")],
       (contenu.par_matiere || []).map(function (ligne) {
-        return [ligne.nom, nombre(ligne.fiches), nombre(ligne.cours), octets(ligne.octets)];
+        return [tr(ligne.nom), nombre(ligne.fiches), nombre(ligne.cours), octets(ligne.octets)];
       }),
-      "Aucune fiche."
+      tr("Aucune fiche.")
     ));
     vider("zone-classes").append(tableau(
-      [tr("Classe"), tr("Fiches"), "Volume"],
+      [tr("Classe"), tr("Fiches"), tr("Volume")],
       (contenu.par_classe || []).map(function (ligne) {
-        return [ligne.nom, nombre(ligne.fiches), octets(ligne.octets)];
+        return [tr(ligne.nom), nombre(ligne.fiches), octets(ligne.octets)];
       }),
-      "Aucune fiche."
+      tr("Aucune fiche.")
     ));
     vider("zone-extensions").append(tableau(
-      ["Type", tr("Fiches"), "Volume"],
+      [tr("Type"), tr("Fiches"), tr("Volume")],
       (contenu.par_extension || []).map(function (ligne) {
         return [ligne.nom, nombre(ligne.fiches), octets(ligne.octets)];
       }),
-      "Aucune fiche."
+      tr("Aucune fiche.")
     ));
     vider("zone-gros").append(tableau(
-      [tr("Titre"), tr("Auteur"), tr("Cours"), "Taille"],
+      [tr("Titre"), tr("Auteur"), tr("Cours"), tr("Taille")],
       (contenu.plus_gros || []).map(function (ligne) {
         return [ligne.titre, ligne.auteur, cours(ligne), octets(ligne.octets)];
       }),
-      "Aucun fichier."
+      tr("Aucun fichier.")
     ));
     vider("zone-recentes").append(tableau(
-      [tr("Titre"), tr("Auteur"), tr("Cours"), "Quand"],
+      [tr("Titre"), tr("Auteur"), tr("Cours"), tr("Quand")],
       (contenu.dernieres || []).map(function (ligne) {
         return [ligne.titre, ligne.auteur, cours(ligne), dateCourte(ligne.le)];
       }),
-      "Aucune fiche."
+      tr("Aucune fiche.")
     ));
     vider("zone-vides").append(listeSimple(
       (contenu.cours_vides_liste || []).map(function (ligne) {
-        return ligne.matiere + " · " + ligne.classe + " · " + ligne.specialite;
+        return cours(ligne);
       }),
-      "Aucun cours vide."
+      tr("Aucun cours vide.")
     ));
     if ((contenu.cours_vides || 0) > (contenu.cours_vides_liste || []).length) {
       const suite = document.createElement("p");
       suite.className = "note";
-      suite.textContent = "Extrait de " + (contenu.cours_vides_liste || []).length + " cours vides sur " + nombre(contenu.cours_vides) + ".";
+      suite.textContent = (tr("Extrait de") + " ") + (contenu.cours_vides_liste || []).length + (" " + tr("cours vides sur") + " ") + nombre(contenu.cours_vides) + ".";
       document.getElementById("zone-vides").append(suite);
     }
     vider("zone-orphelins").append(tableau(
-      [tr("Fichier"), "Taille"],
+      [tr("Fichier"), tr("Taille")],
       (contenu.orphelins_liste || []).map(function (ligne) {
         return [ligne.nom, octets(ligne.octets)];
       }),
-      "Aucun orphelin."
+      tr("Aucun orphelin.")
     ));
-    document.getElementById("zone-types").textContent = "Types autorisés à l'envoi : " + (contenu.types_autorises || []).join(", ");
+    document.getElementById("zone-types").textContent = (tr("Types autorisés à l'envoi :") + " ") + (contenu.types_autorises || []).join(", ");
 
     const zoneSecurite = vider("zone-securite");
     zoneSecurite.append(
-      carte("Identifiants suivis", nombre(securite.tentatives_suivies), "échecs récents de mot de passe"),
-      carte("Identifiants bloqués", nombre((securite.identifiants_bloques || []).length)),
+      carte(tr("Identifiants suivis"), nombre(securite.tentatives_suivies), tr("échecs récents de mot de passe")),
+      carte(tr("Identifiants bloqués"), nombre((securite.identifiants_bloques || []).length)),
       carte(tr("Comptes suspendus"), nombre((securite.comptes_suspendus || []).length))
     );
-    vider("zone-bloques").append(listeSimple(securite.identifiants_bloques || [], "Aucun identifiant bloqué."));
+    vider("zone-bloques").append(listeSimple(securite.identifiants_bloques || [], tr("Aucun identifiant bloqué.")));
     vider("zone-bannis").append(tableau(
       [tr("Identifiant"), tr("Rôle")],
       (securite.comptes_suspendus || []).map(function (ligne) {
         return [ligne.username, libelleRole(ligne.role)];
       }),
-      "Aucun compte suspendu."
+      tr("Aucun compte suspendu.")
     ));
     dessinerGraphiques(site, stockage, comptes, roles, activite, contenu, etoilesDe(audit));
   }
@@ -391,9 +391,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!zone || typeof anneau !== "function") return;
     zone.replaceChildren();
     const rolesParts = [
-      { libelle: "Élèves", valeur: roles.user || 0, couleur: "#1d6b4f" },
-      { libelle: "Modérateurs", valeur: roles.moderator || 0, couleur: "#1d4e89" },
-      { libelle: "Administrateurs", valeur: roles.admin || 0, couleur: "#b86b12" },
+      { libelle: tr("Élèves"), valeur: roles.user || 0, couleur: "#1d6b4f" },
+      { libelle: tr("Modérateurs"), valeur: roles.moderator || 0, couleur: "#1d4e89" },
+      { libelle: tr("Administrateurs"), valeur: roles.admin || 0, couleur: "#b86b12" },
       { libelle: tr("Propriétaire"), valeur: roles.owner || 0, couleur: "#6b3fa0" }
     ];
     const blocRoles = document.createElement("div");
@@ -402,22 +402,22 @@ document.addEventListener("DOMContentLoaded", function () {
     blocRoles.append(titreRoles, anneau(rolesParts));
     const blocStock = document.createElement("div");
     const titreStock = document.createElement("h3");
-    titreStock.textContent = "Disque";
+    titreStock.textContent = tr("Disque");
     blocStock.append(
       titreStock,
-      barreAnimee("Utilisé", stockage.disque_utilise_octets || 0, stockage.disque_total_octets || 0, octets(stockage.disque_utilise_octets)),
-      barreAnimee("Libre", stockage.disque_libre_octets || 0, stockage.disque_total_octets || 0, octets(stockage.disque_libre_octets))
+      barreAnimee(tr("Utilisé"), stockage.disque_utilise_octets || 0, stockage.disque_total_octets || 0, octets(stockage.disque_utilise_octets)),
+      barreAnimee(tr("Libre"), stockage.disque_libre_octets || 0, stockage.disque_total_octets || 0, octets(stockage.disque_libre_octets))
     );
     const blocMatiere = document.createElement("div");
     const titreMatiere = document.createElement("h3");
-    titreMatiere.textContent = "Fiches par matière";
+    titreMatiere.textContent = tr("Fiches par matière");
     blocMatiere.append(titreMatiere);
     const matieres = (contenu.par_matiere || []).slice(0, 8);
     const maxFiches = matieres.reduce(function (max, ligne) {
       return Math.max(max, ligne.fiches || 0);
     }, 0);
     matieres.forEach(function (ligne) {
-      blocMatiere.append(barreAnimee(ligne.nom, ligne.fiches || 0, maxFiches, nombre(ligne.fiches) + " fiches"));
+      blocMatiere.append(barreAnimee(tr(ligne.nom), ligne.fiches || 0, maxFiches, nombre(ligne.fiches) + " " + tr("fiches")));
     });
     const blocEtoiles = document.createElement("div");
     const titreEtoiles = document.createElement("h3");
@@ -431,13 +431,13 @@ document.addEventListener("DOMContentLoaded", function () {
     (etoiles.par_matiere || []).slice(0, 6).forEach(function (groupe) {
       const fiche = (groupe.fiches || [])[0];
       if (!fiche) return;
-      blocEtoiles.append(barreAnimee(groupe.matiere, fiche.etoiles || 0, etoiles.plus_etoilee ? etoiles.plus_etoilee.etoiles : fiche.etoiles, fiche.titre));
+      blocEtoiles.append(barreAnimee(tr(groupe.matiere), fiche.etoiles || 0, etoiles.plus_etoilee ? etoiles.plus_etoilee.etoiles : fiche.etoiles, fiche.titre));
     });
     zone.append(blocRoles, blocStock, blocMatiere, blocEtoiles);
     if (site.suspendu) {
       const pause = document.createElement("p");
       pause.className = "note";
-      pause.textContent = "Le site est suspendu.";
+      pause.textContent = tr("Le site est suspendu.");
       zone.prepend(pause);
     }
   }
@@ -458,7 +458,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Relevé indisponible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Relevé indisponible"), "erreur");
         return;
       }
       appliquer(reponse.data, message);
@@ -466,15 +466,15 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   document.getElementById("bouton-actualiser").addEventListener("click", function () {
-    actualiser("Relevé actualisé.");
+    actualiser(tr("Relevé actualisé."));
   });
 
   document.getElementById("bouton-site").addEventListener("click", function () {
     if (!audit || enCours) return;
     const suspendre = !audit.site.suspendu;
     const question = suspendre
-      ? "Suspendre le site ? Les élèves, les modérateurs et les administrateurs n'y auront plus accès."
-      : "Réactiver le site pour tout le monde ?";
+      ? tr("Suspendre le site ? Les élèves, les modérateurs et les administrateurs n'y auront plus accès.")
+      : tr("Réactiver le site pour tout le monde ?");
     if (!window.confirm(question)) return;
     enCours = true;
     const bouton = document.getElementById("bouton-site");
@@ -483,10 +483,10 @@ document.addEventListener("DOMContentLoaded", function () {
       enCours = false;
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Action impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Action impossible"), "erreur");
         return;
       }
-      appliquer(reponse.data, suspendre ? "Site suspendu." : "Site réactivé.");
+      appliquer(reponse.data, suspendre ? tr("Site suspendu.") : tr("Site réactivé."));
     });
   });
 

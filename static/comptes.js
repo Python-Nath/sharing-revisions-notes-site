@@ -68,7 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
           if (paire[0] === compte.role) option.selected = true;
           select.append(option);
         });
-        select.setAttribute("aria-label", "Nouveau rôle de " + compte.username);
+        select.setAttribute("aria-label", (tr("Nouveau rôle de") + " ") + compte.username);
         const enregistrer = document.createElement("button");
         enregistrer.type = "button";
         enregistrer.className = "bouton bouton-secondaire";
@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
           }).then(function (reponse) {
             enregistrer.disabled = false;
             if (!reponse.ok) {
-              afficherStatut("statut", reponse.data.error || "Changement impossible", "erreur");
+              afficherStatut("statut", reponse.data.error || tr("Changement impossible"), "erreur");
               return;
             }
             window.location.reload();
@@ -108,14 +108,14 @@ document.addEventListener("DOMContentLoaded", function () {
         suspendre.addEventListener("click", function () {
           const action = compte.is_ban ? "unban" : "ban";
           const question = compte.is_ban
-            ? "Réactiver ce compte ?"
-            : "Suspendre ce compte ? Il ne pourra plus se connecter.";
+            ? tr("Réactiver ce compte ?")
+            : tr("Suspendre ce compte ? Il ne pourra plus se connecter.");
           if (!window.confirm(question)) return;
           api(prefixe + "/dashboard/" + action + "/" + encodeURIComponent(compte.id), {
             method: "POST"
           }).then(function (reponse) {
             if (!reponse.ok) {
-              afficherStatut("statut", reponse.data.error || "Action impossible", "erreur");
+              afficherStatut("statut", reponse.data.error || tr("Action impossible"), "erreur");
               return;
             }
             window.location.reload();
@@ -166,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
       dessiner(reponse.data.comptes || []);
       afficherStatut(
         "statut",
-        reponse.data.tronque ? "Liste limitée aux 100 premiers comptes." : "",
+        reponse.data.tronque ? tr("Liste limitée aux 100 premiers comptes.") : "",
         reponse.data.tronque ? "ok" : ""
       );
     });

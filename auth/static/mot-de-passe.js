@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(function (reponse) {
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Changement impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Changement impossible"), "erreur");
         return;
       }
       const retour = reponse.data.home || config.retour || "/accueil";

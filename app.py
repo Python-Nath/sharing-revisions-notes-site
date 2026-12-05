@@ -201,7 +201,11 @@ def create_app():
                 return jsonify({"error": "Jeton de sécurité manquant. Recharge la page."}), 401
             return jsonify({"error": "Session invalide"}), 401
         if isinstance(error, HTTPException):
-            return error_response(error.description or "Erreur", error.code or 500)
+            message = {
+                400: "Requête invalide.",
+                405: "La méthode n’est pas autorisée pour cette page.",
+            }.get(error.code, error.description or "Erreur")
+            return error_response(message, error.code or 500)
         app.logger.exception("Erreur interne")
         return error_response("Erreur interne", 500)
 

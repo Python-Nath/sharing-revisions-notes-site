@@ -20,7 +20,7 @@
   </section>
   <section class="panneau">
     <h2>{{ tr("Validation sur le serveur") }}</h2>
-    <p>Approbations requises pour une révision proposée par un développeur actif : {{ validations }}.</p>
+    <p>{{ tr("Approbations requises pour une révision proposée par un développeur actif :") }} {{ validations }}.</p>
     <a href="{{ url_for('code.revisions') }}">{{ tr("Voir les révisions") }}</a>
   </section>
 {% endblock %}

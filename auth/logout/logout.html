@@ -3,7 +3,7 @@
 {% block contenu %}
   <section class="panneau etroit">
     <h1>{{ tr("Déconnexion") }}</h1>
-    <p>À bientôt, {{ user.name }} {{ user.surname }}.</p>
+    <p>{{ tr("À bientôt,") }} {{ user.name }} {{ user.surname }}.</p>
     <form id="form-sortie">
       <button class="bouton" type="submit">{{ tr("Se déconnecter") }}</button>
     </form>

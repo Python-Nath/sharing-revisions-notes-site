@@ -17,7 +17,7 @@ Site de fiches de révision entre élèves. On choisit une matière, une classe 
 - Mot de passe à choisir à la première connexion, et modifiable ensuite depuis le menu.
 - Le propriétaire peut suspendre le site. Lui seul continue de passer.
 - Choix du thème à la première connexion et dans les paramètres. **Papier** reprend les couleurs historiques, **Azur** propose une palette claire et **Nuit** une palette sombre. Le choix suit le compte sur ses appareils.
-- Langue de l’interface dans **Paramètres → Langue**. Choisis **Français**, **English**, **Español**, **Deutsch** ou **Italiano**, puis enregistre. Le choix suit le compte et le navigateur le mémorise pour la page de connexion. Les fiches, les commentaires et les signalements conservent leur texte d’origine.
+- Langue de l’interface dans **Paramètres → Langue**. Choisis **Français**, **English**, **Español**, **Deutsch** ou **Italiano**, puis enregistre. Le choix suit le compte et le navigateur le mémorise pour la page de connexion. Les menus, les formulaires, les aides, les messages d’erreur, les audits et les pages légales suivent la langue choisie. Les noms des cours prédéfinis sont traduits à l’écran, avec les mêmes identifiants. Les fiches, les commentaires et les signalements conservent leur texte d’origine.
 
 ## Architecture
 

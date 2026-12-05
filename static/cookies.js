@@ -5,6 +5,6 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!bouton) return;
   bouton.addEventListener("click", function () {
     localStorage.removeItem("fiches-cookies");
-    afficherStatut("statut", "Le bandeau réapparaîtra au prochain affichage.", "ok");
+    afficherStatut("statut", tr("Le bandeau réapparaîtra au prochain affichage."), "ok");
   });
 });

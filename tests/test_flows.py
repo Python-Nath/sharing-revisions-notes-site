@@ -930,6 +930,43 @@ def verifier_langues():
     verifier(autre_compte.get("/auth/me").get_json()["language"] == "fr", "langue partagée avec un autre compte")
 
 
+def verifier_catalogues_et_pages():
+    import ast
+    import re
+    from utils.i18n import CATALOGS
+
+    files = [
+        *Path("templates").rglob("*.html"), *Path("auth").rglob("*.html"),
+        *Path("static").glob("*.js"), *Path("auth/static").glob("*.js"),
+    ]
+    used = {
+        ast.literal_eval(match)
+        for file in files
+        for match in re.findall(r"""\btr\(("(?:(?:\\.)|[^"\\])*"|'(?:(?:\\.)|[^'\\])*')\)""", file.read_text(encoding="utf-8"))
+    }
+    verifier(len(used) > 200, "contrôle incomplet des textes traduisibles")
+    scenarios = {
+        "en": ("Site audit", "Study notes", "Page not found", "SQLite database"),
+        "es": ("Auditoría del sitio", "Apuntes de estudio", "Página no encontrada", "Base de datos SQLite"),
+        "de": ("Website-Bericht", "Lernzettel", "Seite nicht gefunden", "SQLite-Datenbank"),
+        "it": ("Audit del sito", "Appunti di studio", "Pagina non trovata", "Database SQLite"),
+    }
+    client = app.test_client()
+    headers = connecter(client, "proprietaire", "MotDePasse-Test-9")
+    for lang, (audit, notes, missing_page, storage) in scenarios.items():
+        missing = used - CATALOGS[lang].keys()
+        verifier(not missing, f"textes manquants dans {lang} : {sorted(missing)}")
+        for value in used:
+            verifier(bool(CATALOGS[lang][value].strip()), f"traduction vide : {lang}, {value}")
+        verifier(client.post("/auth/parametres/langue", data={"language": lang}, headers=headers).status_code == 200, lang)
+        page = client.get("/owner/audit").get_data(as_text=True)
+        verifier(audit in page and storage in page, f"audit non traduit en {lang}")
+        legal = re.sub(r"<script\b[^>]*>.*?</script>", "", client.get("/legal/mentions").get_data(as_text=True), flags=re.S)
+        verifier(notes in legal and "SQLite" in legal and "Le site est hébergé" not in legal, f"mentions non traduites en {lang}")
+        error = client.get("/page-absente-i18n", headers={"Accept": "text/html"})
+        verifier(error.status_code == 404 and missing_page in error.get_data(as_text=True), f"404 non traduite en {lang}")
+
+
 if __name__ == "__main__":
     try:
         scenario()
@@ -937,6 +974,7 @@ if __name__ == "__main__":
         verifier_import_historique()
         verifier_apparence()
         verifier_langues()
+        verifier_catalogues_et_pages()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

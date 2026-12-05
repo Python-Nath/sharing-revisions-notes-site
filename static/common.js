@@ -52,8 +52,8 @@ function api(chemin, options) {
         } catch (e) {
           data = {
             error: reponse.status === 413
-              ? "Fichier trop volumineux."
-              : "Réponse inattendue du serveur."
+              ? tr("Fichier trop volumineux.")
+              : tr("Réponse inattendue du serveur.")
           };
         }
       }
@@ -64,7 +64,7 @@ function api(chemin, options) {
       return { ok: reponse.ok, status: reponse.status, data: data };
     });
   }).catch(function () {
-    return { ok: false, status: 0, data: { error: "Impossible de joindre le serveur." } };
+    return { ok: false, status: 0, data: { error: tr("Impossible de joindre le serveur.") } };
   });
 }
 
@@ -122,7 +122,7 @@ function libelleAudience(audience) {
 
 function libelleStatutCommentaire(commentaire) {
   if (commentaire.statut === "valide") {
-    return tr("Validé") + (commentaire.responsable ? " par " + commentaire.responsable : "");
+    return tr("Validé") + (commentaire.responsable ? (" " + tr("par") + " ") + commentaire.responsable : "");
   }
   if (commentaire.statut === "pris") {
     return tr("Pris en charge par") + " " + (commentaire.responsable || tr("un responsable"));
@@ -170,7 +170,7 @@ function boutonEtoile(fiche) {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Étoile impossible", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Étoile impossible"), "erreur");
         return;
       }
       libelle(reponse.data.etoiles, reponse.data.etoile);
@@ -196,7 +196,7 @@ function dessinerCommentaires(fiche, panneau) {
       return;
     }
     if (!reponse.ok) {
-      messageLocal(panneau, reponse.data.error || "Commentaires indisponibles", "erreur");
+      messageLocal(panneau, reponse.data.error || tr("Commentaires indisponibles"), "erreur");
       return;
     }
 
@@ -206,13 +206,13 @@ function dessinerCommentaires(fiche, panneau) {
     texte.required = true;
     texte.maxLength = 2000;
     texte.rows = 3;
-    texte.placeholder = "Un retour pour améliorer la fiche";
-    texte.setAttribute("aria-label", "Commentaire");
+    texte.placeholder = tr("Un retour pour améliorer la fiche");
+    texte.setAttribute("aria-label", tr("Commentaire"));
     const audience = document.createElement("select");
-    audience.setAttribute("aria-label", "Qui peut lire ce commentaire");
+    audience.setAttribute("aria-label", tr("Qui peut lire ce commentaire"));
     [
       ["auteur", tr("Pour tous les utilisateurs")],
-      ["equipe", "Seulement pour l'équipe (modération, admin, propriétaire)"],
+      ["equipe", tr("Seulement pour l'équipe (modération, admin, propriétaire)")],
       ["les_deux", tr("Pour les utilisateurs et l'équipe")]
     ].forEach(function (paire) {
       const option = document.createElement("option");
@@ -241,7 +241,7 @@ function dessinerCommentaires(fiche, panneau) {
           return;
         }
         if (!creation.ok) {
-          messageLocal(panneau, creation.data.error || "Commentaire refusé", "erreur");
+          messageLocal(panneau, creation.data.error || tr("Commentaire refusé"), "erreur");
           return;
         }
         texte.value = "";
@@ -279,7 +279,7 @@ function dessinerCommentaires(fiche, panneau) {
           }).then(function (suite) {
             if (!suite.ok) {
               prendre.disabled = false;
-              messageLocal(panneau, suite.data.error || "Prise en charge impossible", "erreur");
+              messageLocal(panneau, suite.data.error || tr("Prise en charge impossible"), "erreur");
               return;
             }
             dessinerCommentaires(fiche, panneau);
@@ -299,14 +299,14 @@ function dessinerCommentaires(fiche, panneau) {
         retirer.className = "bouton bouton-danger";
         retirer.textContent = tr("Retirer le commentaire");
         retirer.addEventListener("click", function () {
-          if (!window.confirm("Retirer ce commentaire ? La fiche a été modifiée pendant ce suivi.")) return;
+          if (!window.confirm(tr("Retirer ce commentaire ? La fiche a été modifiée pendant ce suivi."))) return;
           retirer.disabled = true;
           api("/fiches/" + encodeURIComponent(fiche.id) + "/commentaires/" + encodeURIComponent(commentaire.id), {
             method: "DELETE"
           }).then(function (suite) {
             if (!suite.ok) {
               retirer.disabled = false;
-              messageLocal(panneau, suite.data.error || "Retrait impossible", "erreur");
+              messageLocal(panneau, suite.data.error || tr("Retrait impossible"), "erreur");
               return;
             }
             dessinerCommentaires(fiche, panneau);
@@ -326,7 +326,7 @@ function dessinerCommentaires(fiche, panneau) {
           }).then(function (suite) {
             if (!suite.ok) {
               valider.disabled = false;
-              messageLocal(panneau, suite.data.error || "Validation impossible", "erreur");
+              messageLocal(panneau, suite.data.error || tr("Validation impossible"), "erreur");
               return;
             }
             dessinerCommentaires(fiche, panneau);
@@ -363,11 +363,11 @@ function carteFiche(fiche, actions) {
   carte.className = "fiche";
 
   const titre = document.createElement("h3");
-  titre.textContent = fiche.title || "Sans titre";
+  titre.textContent = fiche.title || tr("Sans titre");
 
   const meta = document.createElement("p");
   meta.className = "meta";
-  meta.textContent = [fiche.author, fiche.matiere, fiche.classe, fiche.specialite]
+  meta.textContent = [fiche.author, tr(fiche.matiere), tr(fiche.classe), tr(fiche.specialite)]
     .filter(Boolean)
     .join(" · ");
 
@@ -422,15 +422,15 @@ function carteFiche(fiche, actions) {
 }
 
 function supprimerFiche(url) {
-  if (!window.confirm("Supprimer cette fiche ? Cette action est définitive.")) return;
+  if (!window.confirm(tr("Supprimer cette fiche ? Cette action est définitive."))) return;
   api(url, { method: "DELETE" }).then(function (reponse) {
     if (!reponse.ok) {
-      afficherStatut("statut", reponse.data.error || "Suppression impossible", "erreur");
+      afficherStatut("statut", reponse.data.error || tr("Suppression impossible"), "erreur");
       return;
     }
     /* Recharge toute la page : un lien de téléchargement encore affiché
        pointerait vers une fiche qui n'existe plus. */
-    sessionStorage.setItem("flash", "Fiche supprimée.");
+    sessionStorage.setItem("flash", tr("Fiche supprimée."));
     window.location.reload();
   });
 }
@@ -568,7 +568,7 @@ function monterSelecteur(racine, options) {
     (noms || []).forEach(function (nom) {
       const option = document.createElement("option");
       option.value = nom;
-      option.textContent = nom;
+      option.textContent = tr(nom);
       select.append(option);
     });
   }
@@ -616,7 +616,7 @@ function monterSelecteur(racine, options) {
       + encodeURIComponent(etat.classe);
     return api(url).then(function (reponse) {
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Spécialités indisponibles", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Spécialités indisponibles"), "erreur");
         notifier();
         return;
       }
@@ -651,7 +651,7 @@ function monterSelecteur(racine, options) {
     }
     return api("/info/classe/" + encodeURIComponent(etat.matiere)).then(function (reponse) {
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || "Classes indisponibles", "erreur");
+        afficherStatut("statut", reponse.data.error || tr("Classes indisponibles"), "erreur");
         notifier();
         return;
       }
@@ -698,7 +698,7 @@ function monterSelecteur(racine, options) {
       vider(selectSpecialite, tr("Choisir une spécialité"));
       return api("/info/matiere").then(function (reponse) {
         if (!reponse.ok) {
-          afficherStatut("statut", reponse.data.error || "Matières indisponibles", "erreur");
+          afficherStatut("statut", reponse.data.error || tr("Matières indisponibles"), "erreur");
           return;
         }
         remplir(selectMatiere, reponse.data.matiere, tr("Choisir une matière"));
