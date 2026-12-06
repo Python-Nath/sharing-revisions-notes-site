@@ -410,6 +410,10 @@ function carteFiche(fiche, actions) {
     panneau.append(bouton);
   });
   if (fiche.id) {
+    const signaler = document.createElement("a");
+    signaler.href = "/communaute/signaler?sheet_id=" + encodeURIComponent(fiche.id);
+    signaler.textContent = tr("Signaler la fiche");
+    panneau.append(signaler);
     const commentaires = zoneCommentaires(fiche);
     panneau.append(commentaires.ouvrir);
     carte.append(titre, meta, description, fichier, barre, commentaires.bloc);
@@ -755,6 +759,22 @@ function remplirNavigation() {
         parametres.href = "/auth/parametres";
         parametres.textContent = tr("Paramètres");
         panneauCompte.append(espace, parametres, motDePasse);
+        const liens = [
+          ["/communaute/messages", "Messages"],
+          ["/communaute/signaler", "Signaler un compte ou une fiche"]
+        ];
+        if (["moderator", "admin", "owner"].includes(compte.role)) {
+          liens.push(["/communaute/moderation", "Modération et messages"]);
+        }
+        if (compte.role === "owner") {
+          liens.push(["/owner/configuration", "Configuration du site"], ["/owner/stockage", "Stockage"]);
+        }
+        for (const [adresse, texte] of liens) {
+          const lien = document.createElement("a");
+          lien.href = adresse;
+          lien.textContent = tr(texte);
+          panneauCompte.append(lien);
+        }
         if (compte.role === "owner") {
           const signalements = document.createElement("a");
           signalements.href = "/contact/signalements";

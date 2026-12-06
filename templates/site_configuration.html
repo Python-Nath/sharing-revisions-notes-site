@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}{{ tr("Configuration du site") }}{% endblock %}
+{% block contenu %}
+<div class="page-parametres">
+  <section class="intro intro-catalogue"><div><h1>{{ tr("Configuration du site") }}</h1>
+  {% if initial %}<p>{{ tr("Bienvenue ! Configure le site et crée ton premier compte utilisateur.") }}</p>{% endif %}
+  </div></section>
+  <form method="post" data-api-form>
+    <section class="panneau panneau-apparence">
+      <h2>{{ tr("Apparence") }}</h2>
+      <div class="recherche">
+        <label class="champ">{{ tr("Choisir un thème") }} <select name="theme">{% for code, (nom, description) in themes.items() %}<option value="{{ code }}" {% if code == preferences.theme %}selected{% endif %}>{{ tr(nom) }}</option>{% endfor %}</select></label>
+        <label class="champ">{{ tr("Langue") }} <select name="language">{% for code, nom in languages.items() %}<option value="{{ code }}" lang="{{ code }}" {% if code == preferences.language %}selected{% endif %}>{{ nom }}</option>{% endfor %}</select></label>
+      </div>
+    </section>
+    <section class="panneau">
+      <h2>{{ tr("Stockage") }}</h2>
+      <div class="recherche">
+        <label class="champ">{{ tr("Seuil d’avertissement (%)") }} <input type="number" name="warning" min="1" max="99" required value="{{ preferences.warning }}"></label>
+        <label class="champ">{{ tr("Seuil de tri (%)") }} <input type="number" name="critical" min="2" max="100" required value="{{ preferences.critical }}"></label>
+      </div>
+    </section>
+    {% if initial %}
+      <section class="panneau">
+        <h2>{{ tr("Créer un compte") }}</h2>
+        <p>{{ tr("Facultatif. Tu pourras créer d’autres comptes depuis l’administration.") }}</p>
+        <div class="recherche">
+          <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80"></label>
+          <label class="champ">{{ tr("Mot de passe provisoire") }} <input name="password" type="password" minlength="10" maxlength="200" autocomplete="new-password"></label>
+          <label class="champ">{{ tr("Rôle") }} <select name="role"><option value="user">{{ tr("Élève") }}</option><option value="moderator">{{ tr("Modérateur") }}</option><option value="admin">{{ tr("Administrateur") }}</option></select></label>
+        </div>
+      </section>
+    {% endif %}
+    <button class="bouton" type="submit">{{ tr("Enregistrer") }}</button><p class="statut" role="status"></p>
+  </form>
+</div>
+{% endblock %}

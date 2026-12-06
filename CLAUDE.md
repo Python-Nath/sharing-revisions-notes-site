@@ -21,7 +21,7 @@ Flask app. SQLite stores accounts, sessions, stars, comments, courses, sheet met
 
 ### Blueprints
 
-Templates for auth live next to that blueprint (`template_folder="."`). The other pages are in `templates/`. Scripts are in `static/` except auth scripts in `auth/static/`.
+Templates for auth live next to that blueprint (`template_folder="."`). The other pages are in `templates/`. Scripts are in `static/` except auth scripts in `internal/auth/static/`.
 
 - `info_bp` `/info` : subjects, classes, specializations, file list, search. Public. Star counts are added in the response. `etoile_moi` is set only for the current account.
 - `auth_bp` `/auth` : login, logout, first-login and voluntary password change.

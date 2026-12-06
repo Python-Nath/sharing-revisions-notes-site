@@ -25,8 +25,8 @@ os.environ["LOGIN_MAX_ATTEMPTS"] = "30"
 from werkzeug.security import generate_password_hash
 
 from app import app
-from auth.routes import _ATTEMPTS
-from database.model import Sheet, User, db
+from internal.auth.routes import _ATTEMPTS
+from internal.database.model import Sheet, User, db
 
 
 def verifier(condition, message):
@@ -78,7 +78,7 @@ def verifier_social(client_owner):
     """
     from sqlalchemy.exc import IntegrityError
 
-    from database.model import Comment, Star
+    from internal.database.model import Comment, Star
 
     eleve = app.test_client()
     eleve2 = app.test_client()
@@ -748,7 +748,7 @@ def verifier_comptes_et_signalements():
     """Vérifie les formulaires, la révocation de session et la visibilité des captures."""
     from PIL import Image
 
-    from database.model import IssueReport
+    from internal.database.model import IssueReport
 
     admin = app.test_client()
     owner = app.test_client()
@@ -801,8 +801,8 @@ def verifier_comptes_et_signalements():
 
 def verifier_import_historique():
     import json
-    from database.migration import import_legacy
-    from database.model import SiteSetting
+    from internal.database.migration import import_legacy
+    from internal.database.model import SiteSetting
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -893,11 +893,11 @@ def verifier_langues():
 def verifier_catalogues_et_pages():
     import ast
     import re
-    from utils.i18n import CATALOGS
+    from internal.utils.i18n import CATALOGS
 
     files = [
-        *Path("templates").rglob("*.html"), *Path("auth").rglob("*.html"),
-        *Path("static").glob("*.js"), *Path("auth/static").glob("*.js"),
+        *Path("templates").rglob("*.html"), *Path("internal/auth").rglob("*.html"),
+        *Path("static").glob("*.js"), *Path("internal/auth/static").glob("*.js"),
     ]
     used = {
         ast.literal_eval(match)
@@ -949,6 +949,74 @@ def verifier_mises_a_jour():
     verifier(not cli.invoke(args=["demande-mise-a-jour"]).output.strip(), "demande encore en attente")
 
 
+def verifier_communaute_configuration_stockage():
+    from unittest.mock import patch
+    from internal.database.model import ModerationReport, Notification
+    from internal.utils.site_config import check_storage, cleanup_candidates, set_setting
+
+    with app.app_context():
+        creer_compte("test-client", "user")
+        db.session.commit()
+    owner, moderator, reporter, target = (app.test_client() for _ in range(4))
+    owner_headers = connecter(owner, "proprietaire", "MotDePasse-Test-9")
+    moderator_headers = connecter(moderator, "moderateur", "MotDePasse-Test-9")
+    reporter_headers = connecter(reporter, "eleve", "MotDePasse-Test-9")
+    target_headers = connecter(target, "test-client", "MotDePasse-Test-9")
+    queue = "/communaute/moderation"
+    assert reporter.post(queue, data={"username": "test-client", "body": "Non"}, headers=reporter_headers).status_code == 403
+    assert target.get("/communaute/messages").status_code == 200
+    assert moderator.post(queue, data={"username": "test-client", "body": "<b>Message privé</b>"}, headers=moderator_headers).status_code == 200
+    assert "&lt;b&gt;Message privé&lt;/b&gt;" in target.get("/communaute/messages").get_data(as_text=True)
+    assert "Message privé" not in reporter.get("/communaute/messages").get_data(as_text=True)
+    endpoint = "/communaute/signaler"
+    assert reporter.post(endpoint, data={"username": "test-client", "reason": "Nom à corriger"}, headers=reporter_headers).status_code == 201
+    assert moderator.get(queue).status_code == 200
+    with app.app_context():
+        report = ModerationReport.query.filter_by(resolved=False).one().id
+    assert moderator.post(queue, data={"report_id": report, "body": "Merci de corriger", "command": "message"}, headers=moderator_headers).status_code == 200
+    assert "Merci de corriger" in target.get("/communaute/messages").get_data(as_text=True)
+    assert reporter.post(endpoint, data={"username": "test-client", "reason": "Nouvelle infraction"}, headers=reporter_headers).status_code == 201
+    with app.app_context():
+        report = ModerationReport.query.filter_by(resolved=False).one().id
+    assert moderator.post(queue, data={"report_id": report, "command": "block"}, headers=moderator_headers).status_code == 200
+    assert target.get("/auth/me").status_code == 401
+
+    config = "/owner/configuration"
+    assert reporter.post(config, data={"warning": 70, "critical": 90}, headers=reporter_headers).status_code == 403
+    with app.app_context():
+        set_setting("initial_setup", True)
+        db.session.commit()
+    assert "Bienvenue" in owner.get(config).get_data(as_text=True)
+    values = {"theme": "azur", "language": "de", "warning": "70", "critical": "90",
+              "username": "premier-compte", "password": "Temporaire-090", "role": "admin"}
+    assert owner.post(config, data={**values, "warning": "95"}, headers=owner_headers).status_code == 400
+    assert owner.post(config, data=values, headers=owner_headers).status_code == 200
+    assert 'lang="de" data-theme="azur"' in app.test_client().get("/accueil").get_data(as_text=True)
+    with app.app_context():
+        user = User.query.filter_by(username="premier-compte").one()
+        assert user.role == "admin" and user.must_change_password
+        first = Sheet.query.first()
+        if first is None:
+            raise AssertionError("Aucune fiche pour le tri")
+        with patch("internal.utils.site_config.usage_percent", return_value=69):
+            check_storage()
+        assert Notification.query.filter_by(kind="storage").count() == 0
+        with patch("internal.utils.site_config.usage_percent", return_value=70):
+            check_storage()
+            count = Notification.query.filter_by(kind="storage").count()
+            check_storage()
+        assert count >= 1 and Notification.query.filter_by(kind="storage").count() == count
+        rows = cleanup_candidates()
+        assert [(stars, downloads) for _, stars, downloads in rows] == sorted(
+            (stars, downloads) for _, stars, downloads in rows
+        )
+    with patch("internal.owner.configuration.usage_percent", return_value=90):
+        assert "Lernzettel zur Überprüfung" in owner.get("/owner/stockage").get_data(as_text=True)
+    with patch("internal.owner.configuration.usage_percent", return_value=89):
+        page = owner.get("/owner/stockage").get_data(as_text=True)
+        assert '<h2>Lernzettel zur Überprüfung</h2>' not in page
+
+
 if __name__ == "__main__":
     try:
         scenario()
@@ -958,6 +1026,7 @@ if __name__ == "__main__":
         verifier_langues()
         verifier_catalogues_et_pages()
         verifier_mises_a_jour()
+        verifier_communaute_configuration_stockage()
     finally:
         nettoyer()
     print("Tous les parcours sont passés.")

@@ -1,0 +1,52 @@
+name: Exécutables Linux
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        tool: [pyinstaller, nuitka]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt waitress "${{ matrix.tool }}"
+      - if: matrix.tool == 'nuitka'
+        run: sudo apt-get update && sudo apt-get install -y patchelf
+      - run: python tests/test_flows.py
+      - run: sh packaging/build.sh "${{ matrix.tool }}"
+      - run: sh packaging/smoke.sh "dist/fiches-${{ matrix.tool }}-linux-x86_64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiches-${{ matrix.tool }}
+          path: dist/fiches-${{ matrix.tool }}-linux-x86_64
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fiches-*
+          path: release
+          merge-multiple: true
+      - name: Publier après les vérifications
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          for binary in fiches-*; do
+            chmod +x "$binary"
+            tar -czf "$binary.tar.gz" "$binary"
+          done
+          sha256sum ./*.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

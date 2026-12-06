@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}{{ tr("Modération et messages") }}{% endblock %}
+{% block contenu %}
+<h1>{{ tr("Modération et messages") }}</h1>
+<section class="panneau">
+  <h2>{{ tr("Envoyer un message privé") }}</h2>
+  <form method="post" data-api-form>
+    <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80" required></label>
+    <label class="champ">{{ tr("Message") }} <textarea name="body" maxlength="2000" required></textarea></label>
+    <button class="bouton" type="submit">{{ tr("Envoyer") }}</button><p class="statut" role="status"></p>
+  </form>
+</section>
+{% for report, target in reports.items %}
+<article class="panneau">
+  <h2>{{ target.username }}</h2>
+  {% if report.sheet_id %}<p>{{ tr("Fiche") }} <code>{{ report.sheet_id }}</code></p>{% endif %}
+  <p class="texte-signalement">{{ report.reason }}</p>
+  <form method="post" data-api-form>
+    <input type="hidden" name="report_id" value="{{ report.id }}">
+    <label class="champ">{{ tr("Message") }} <textarea name="body" maxlength="2000"></textarea></label>
+    <div class="ligne-actions">
+      <button class="bouton" type="submit" name="command" value="message">{{ tr("Envoyer un avertissement") }}</button>
+      {% if target.role != "owner" and not target.is_ban %}<button class="bouton bouton-danger" type="submit" name="command" value="block">{{ tr("Suspendre") }}</button>{% endif %}
+      <button class="bouton bouton-secondaire" type="submit" name="command" value="resolve">{{ tr("Classer le signalement") }}</button>
+    </div>
+    <p class="statut" role="status"></p>
+  </form>
+</article>
+{% else %}<p>{{ tr("Aucun signalement.") }}</p>{% endfor %}
+{% if reports.has_prev %}<a href="?page={{ reports.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
+{% if reports.has_next %}<a href="?page={{ reports.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+{% endblock %}

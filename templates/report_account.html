@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titre %}{{ tr("Signaler un compte ou une fiche") }}{% endblock %}
+{% block contenu %}
+<section class="panneau etroit">
+  <h1>{{ tr("Signaler un compte ou une fiche") }}</h1>
+  <form method="post" data-api-form>
+    {% if sheet %}
+      <p>{{ sheet.metadata_json.title }}</p>
+      <input type="hidden" name="sheet_id" value="{{ sheet.id }}">
+    {% else %}
+      <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80" required></label>
+    {% endif %}
+    <label class="champ">{{ tr("Motif du signalement") }} <textarea name="reason" maxlength="1000" required></textarea></label>
+    <button class="bouton" type="submit">{{ tr("Envoyer le signalement") }}</button>
+    <p class="statut" role="status"></p>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titre %}{{ tr("Messages") }}{% endblock %}
+{% block contenu %}
+  <h1>{{ tr("Messages") }}</h1>
+  {% for message in messages.items %}
+    <article class="panneau"><small>{{ message.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+      <p class="texte-signalement">{{ tr(message.body) if message.kind == "storage" else message.body }}</p>
+    </article>
+  {% else %}<p>{{ tr("Aucun message.") }}</p>{% endfor %}
+  {% if messages.has_prev %}<a href="?page={{ messages.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
+  {% if messages.has_next %}<a href="?page={{ messages.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+{% endblock %}

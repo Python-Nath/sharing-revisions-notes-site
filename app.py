@@ -20,20 +20,23 @@ from werkzeug.exceptions import HTTPException
 
 from sqlalchemy import text
 
-from admin.routes import admin_bp
-from auth.routes import auth_bp
-from database.migration import register_storage_commands, seed_courses
-from database.model import User, db
-from fiches.routes import fiches_bp
-from info.routes import info_bp
-from legal.routes import legal_bp
-from moderator.routes import moderator_bp
-from owner.routes import owner_bp
-from users.routes import users_bp
-from contact.routes import contact_bp
-from utils.files import remember_download, resolve_download, store_upload
-from utils.updates import register_update_commands
-from utils.http import error_response, redirect_to_login, wants_html
+from internal.admin.routes import admin_bp
+from internal.auth.routes import auth_bp
+from internal.database.migration import register_storage_commands, seed_courses
+from internal.database.model import User, db
+from internal.fiches.routes import fiches_bp
+from internal.info.routes import info_bp
+from internal.legal.routes import legal_bp
+from internal.moderator.routes import moderator_bp
+from internal.owner.routes import owner_bp
+from internal.users.routes import users_bp
+from internal.community.routes import community_bp
+from internal.owner.configuration import config_bp
+from internal.utils.site_config import counted_download, preferences, register_config_commands
+from internal.contact.routes import contact_bp
+from internal.utils.files import remember_download, resolve_download, store_upload
+from internal.utils.updates import register_update_commands
+from internal.utils.http import error_response, redirect_to_login, wants_html
 
 
 def _load_secret():
@@ -102,7 +105,7 @@ def create_app():
     @jwt.token_in_blocklist_loader
     def token_revoked(_header, payload):
         """Un ban, une déconnexion, ou un compte supprimé, invalide le cookie déjà émis."""
-        from utils.presence import est_revoquee
+        from internal.utils.presence import est_revoquee
 
         user = db.session.get(User, payload.get("sub"))
         if user is None or user.is_ban:
@@ -112,21 +115,21 @@ def create_app():
     @app.before_request
     def site_en_pause():
         """Le propriétaire peut couper le site. Lui seul continue de passer."""
-        from utils.site_gate import bloquer_si_suspendu
+        from internal.utils.site_gate import bloquer_si_suspendu
 
         return bloquer_si_suspendu()
 
     @app.before_request
     def mot_de_passe_a_choisir():
         """À la première connexion, rien d'autre n'est ouvert que le choix du mot de passe."""
-        from utils.access import forcer_mot_de_passe
+        from internal.utils.access import forcer_mot_de_passe
 
         return forcer_mot_de_passe()
 
     @app.before_request
     def espace_reserve():
         """Un élève n'entre pas dans l'espace modération, administration ou propriétaire."""
-        from utils.access import garde_espaces
+        from internal.utils.access import garde_espaces
 
         return garde_espaces()
 
@@ -158,13 +161,13 @@ def create_app():
 
     @app.context_processor
     def apparence_active():
-        from utils.access import optional_user
-        from utils.appearance import account_theme
+        from internal.utils.access import optional_user
+        from internal.utils.appearance import account_theme
 
-        from utils.i18n import template_language
+        from internal.utils.i18n import template_language
 
         user = optional_user()
-        return {"theme_actif": account_theme(user) or "papier", **template_language(user)}
+        return {"theme_actif": account_theme(user) or preferences()["theme"], **template_language(user)}
 
     @app.after_request
     def security_headers(response):
@@ -177,7 +180,7 @@ def create_app():
             "default-src 'self'; img-src 'self' data:; style-src 'self'; "
             "script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
-        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches", "/contact")):
+        if request.path.startswith(("/users", "/admin", "/moderator", "/auth", "/owner", "/fiches", "/contact", "/communaute")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -251,12 +254,15 @@ def create_app():
             return error
 
         body, original_filename, cache = found
+        if request.method == "GET":
+            counted_download(file_id)
         identity = get_jwt_identity()
-        if identity:
+        if identity and request.method == "GET":
             user = db.session.get(User, identity)
             if user is not None and not user.is_ban:
                 remember_download(user, file_id, cache)
 
+        db.session.commit()
         response = send_file(
             BytesIO(body),
             as_attachment=True,
@@ -275,6 +281,9 @@ def create_app():
     app.register_blueprint(fiches_bp)
     app.register_blueprint(legal_bp)
     app.register_blueprint(contact_bp)
+    app.register_blueprint(community_bp)
+    app.register_blueprint(config_bp)
+    register_config_commands(app)
     register_storage_commands(app)
     register_update_commands(app)
     return app
@@ -340,7 +349,7 @@ def _noter_presence():
     """Dernière activité de la session, si la requête a déjà vérifié un jeton."""
     from flask_jwt_extended import get_jwt
 
-    from utils.presence import toucher_presence
+    from internal.utils.presence import toucher_presence
 
     try:
         claims = get_jwt()

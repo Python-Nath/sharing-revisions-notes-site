@@ -1,9 +1,15 @@
 # Sharing Revisions Notes Site
 
-Site de fiches de révision entre élèves. On choisit une matière, une classe et une spécialité, on lit les fiches, on les télécharge, et un compte permet d'en publier.
+[![Tests Docker](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml/badge.svg)](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml)
+[![Étoiles GitHub](https://img.shields.io/github/stars/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/stargazers)
+[![Dernière version](https://img.shields.io/github/v/release/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/releases)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](#développement)
 
-[Documentation](https://python-nath.github.io/sharing-revisions-notes-site/#guide-0)
-[Aperçu du site et des thèmes](docs/apercu.md)
+**Un site auto-hébergé pour publier, rechercher et partager des fiches de révision.**
+
+[Installation Docker](#installer-docker-sur-le-serveur) · [Aperçu du site](docs/apercu.md) · [Documentation](https://python-nath.github.io/sharing-revisions-notes-site/) · [Exécutables Linux](#exécutables-linux)
+
+![Catalogue des fiches en thème Azur](docs/apercu/theme-azur.jpg)
 
 ## Fonctions
 
@@ -20,13 +26,19 @@ Site de fiches de révision entre élèves. On choisit une matière, une classe 
 - Choix du thème à la première connexion et dans les paramètres. **Papier** reprend les couleurs historiques, **Azur** propose une palette claire et **Nuit** une palette sombre. Le choix suit le compte sur ses appareils.
 - Langue de l’interface dans **Paramètres → Langue**. Choisis **Français**, **English**, **Español**, **Deutsch** ou **Italiano**, puis enregistre. Le choix suit le compte et le navigateur le mémorise pour la page de connexion. Les menus, les formulaires, les aides, les messages d’erreur, les audits et les pages légales suivent la langue choisie. Les noms des cours prédéfinis sont traduits à l’écran, avec les mêmes identifiants. Les fiches, les commentaires et les signalements conservent leur texte d’origine.
 
+## Modération et stockage
+
+- Les membres peuvent signaler un compte par son identifiant ou une fiche depuis son menu. L’équipe traite les signalements selon la hiérarchie des rôles et peut envoyer un avertissement, classer le dossier ou suspendre le compte. Depuis **Modération et messages**, elle peut également envoyer un message privé à un compte. Le destinataire le retrouve dans **Messages**.
+- Dès **70 %** de disque utilisé, le contrôle du serveur envoie une demande de ménage aux membres qui ont publié des fiches. Chaque épisode de saturation déclenche un seul envoi. À partir de **90 %**, **Audit → Stockage** présente les fiches les moins étoilées, puis les moins téléchargées.
+- Le propriétaire règle les seuils dans **Configuration du site**. Le classement aide à décider quelles fiches examiner. SQLite réutilise l’espace libéré à l’intérieur de sa base après suppression. Une maintenance SQLite distincte peut être nécessaire pour réduire la taille du fichier sur le disque.
+
 ## Architecture
 
 Flask sert les pages HTML et l’API. Une seule base SQLite, `instance/users.db`, conserve les comptes, les sessions, les cours, les fiches et leurs documents, les étoiles, les commentaires, les signalements avec leurs images, ainsi que l’état de suspension du site. Le seul dossier de données est `instance/`. Il conserve aussi la clé JWT locale quand le service ne la reçoit pas dans son environnement.
 
 - `app.py` initialise Flask, la base et les protections de session.
-- `database/` contient les modèles, le catalogue initial des cours et les outils de reprise.
-- `auth/`, `users/`, `moderator/`, `admin/`, `owner/`, `contact/` et `fiches/` regroupent les fonctionnalités.
+- `internal/database/` contient les modèles, le catalogue initial des cours et les outils de reprise.
+- `internal/auth/`, `internal/users/`, `internal/moderator/`, `internal/admin/`, `internal/owner/`, `internal/contact/` et `internal/fiches/` regroupent les fonctionnalités.
 - `templates/` et `static/` fournissent les pages, les scripts et le style.
 - [Notice d’installation et de migration](#installer-docker-sur-le-serveur) pour Docker et GitHub Actions.
 
@@ -111,6 +123,8 @@ docker compose exec site flask --app app creer-proprietaire
 curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
 ```
 
+La commande de création du propriétaire demande le mot de passe en saisie masquée. Utilise un mot de passe provisoire. À sa première connexion, le propriétaire choisit son mot de passe définitif, puis configure le thème et la langue par défaut, les seuils de disque et son premier compte. Les autres comptes se créent depuis Administration.
+
 Le script construit et teste l’image avant de démarrer le site. Il installe ensuite un minuteur systemd qui vérifie GitHub après le démarrage du serveur, puis toutes les minutes. Le compte du service doit pouvoir faire un `git fetch` sans interaction, y compris si le dépôt utilise SSH. Les données restent dans le volume Docker `instance`.
 
 ### Mises à jour
@@ -150,7 +164,7 @@ Chaque image validée porte le SHA complet du commit. Le tag par défaut de Comp
 ancienne_copie=/chemin/absolu/vers/sauvegarde
 docker build --tag sharing-revisions-notes-site-local:initial .
 docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
-  python database/restore_legacy.py /ancien/instance/users.db /app/instance/users.db
+  python -m internal.database.restore_legacy /ancien/instance/users.db /app/instance/users.db
 docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
   flask --app app importer-ancien-site /ancien
 docker compose up -d --wait --pull never
@@ -164,3 +178,15 @@ La restauration refuse d’écraser une base. Si l’import signale un document 
 ### Sauvegarde et retour en arrière
 
 Conserve une copie du dossier de données du volume Docker pendant un arrêt du service ou utilise l’API de sauvegarde SQLite. Garde aussi la version Docker déployée et la configuration du proxy. Pour revenir à l’installation précédente après une migration, repointe le proxy vers l’ancien service et redémarre celui-ci à partir de ses données sauvegardées. Les écritures effectuées dans le nouveau service après la bascule nécessitent une reprise séparée.
+
+
+## Exécutables Linux
+
+Les [releases GitHub](https://github.com/Python-Nath/sharing-revisions-notes-site/releases) peuvent fournir deux distributions autonomes Linux x86-64, générées avec PyInstaller et Nuitka. Décompresse l’archive choisie, puis exécute :
+
+```sh
+./fiches-pyinstaller-linux-x86_64 --data-dir ./instance creer-proprietaire
+./fiches-pyinstaller-linux-x86_64 --data-dir ./instance --port 8000
+```
+
+Le mot de passe provisoire est demandé dans le terminal. Termine la configuration à la première connexion. Pour surveiller le disque hors de Docker, planifie la commande `verifier-stockage` du binaire via ton ordonnanceur. Les fichiers de compilation et leurs vérifications sont décrits dans [packaging/](packaging/README.md).
