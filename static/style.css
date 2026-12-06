@@ -815,3 +815,13 @@ main > .onglet { animation-delay: 0s; }
 .vignette-corps { grid-template-columns: 1fr 2fr; }
 .vignette-filtres, .vignette-fiches i { min-height: 0.85rem; border-radius: 0.25rem; border: 1px solid var(--trait); background: var(--carte); }
 .pref-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 1rem; }
+
+.setup-account {
+  min-width: 0;
+  margin: 0.8rem 0;
+  padding: 0.8rem;
+  border: 1px solid var(--trait);
+  border-radius: 12px;
+}
+.setup-account legend { padding: 0 0.4rem; font-weight: 650; }
+.setup-remove-account { margin-top: 0.75rem; }

@@ -11,11 +11,12 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from internal.auth.routes import login_succeeded
-from internal.database.model import Presence, Sheet, User, db
+from internal.database.model import Sheet, User, db
 
 from internal.utils.access import can_moderate, require_roles, require_user, set_ban, set_role
 from internal.utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from internal.utils.http import error_response
+from internal.utils.presence import revoquer_sessions
 from internal.utils.recherche import chercher_comptes
 from internal.utils.users import list_profiles, public_profile
 
@@ -198,7 +199,7 @@ def compte_formulaire(user_id=None):
 
     identity_changed = account.id is not None and account.username != username
     if identity_changed or (account.id is not None and password):
-        Presence.query.filter_by(user_id=account.id).update({Presence.revoked: True})
+        revoquer_sessions(account.id)
     account.name = name
     account.surname = surname
     account.username = username

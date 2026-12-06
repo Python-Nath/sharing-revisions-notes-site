@@ -10,6 +10,7 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 from internal.database.model import User, db
 from internal.utils.http import error_response, safe_next_url, wants_html
 from internal.utils.security import is_uuid
+from internal.utils.presence import revoquer_sessions
 
 
 _PAGES_MOT_DE_PASSE = {
@@ -186,6 +187,8 @@ def set_ban(actor, target_id, banned):
         return jsonify({"error": "Action non autorisée sur ce compte"}), 403
 
     target.is_ban = bool(banned)
+    if banned:
+        revoquer_sessions(target.id)
     db.session.commit()
     message = "Compte suspendu" if banned else "Compte réactivé"
     return jsonify({"message": message}), 200

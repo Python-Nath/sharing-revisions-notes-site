@@ -32,15 +32,25 @@ def configure():
         warning is not None and critical is not None and 1 <= warning < critical <= 100
     ):
         return jsonify(error="Choisis un thème, une langue et deux seuils croissants entre 1 et 100."), 400
-    username = request.form.get("username", "").strip()
-    password = request.form.get("password", "")
-    if initial and (username or password):
-        role = request.form.get("role", "user")
-        if not (0 < len(username) <= 80 and 10 <= len(password) <= 200 and
-                password.casefold() != username.casefold() and role in ("user", "moderator", "admin")):
-            return jsonify(error="Indique un identifiant, un rôle et un mot de passe provisoire valide."), 400
-        db.session.add(User(username=username, name=username, surname="", role=role,
-                            password=generate_password_hash(password), must_change_password=True))
+    if initial:
+        usernames = request.form.getlist("username")
+        passwords = request.form.getlist("password")
+        roles = request.form.getlist("role")
+        if not (len(usernames) == len(passwords) == len(roles) <= 20):
+            return jsonify(error="Ajoute entre 0 et 20 comptes."), 400
+        accounts = []
+        for username, password, role in zip(usernames, passwords, roles, strict=True):
+            username = username.strip()
+            if not username and not password:
+                continue
+            if not (0 < len(username) <= 80 and 10 <= len(password) <= 200 and
+                    password.casefold() != username.casefold() and role in ("user", "moderator", "admin")):
+                return jsonify(error="Indique un identifiant, un rôle et un mot de passe provisoire valide."), 400
+            accounts.append(User(
+                username=username, name=username, surname="", role=role,
+                password=generate_password_hash(password), must_change_password=True,
+            ))
+        db.session.add_all(accounts)
 
     try:
         set_setting("preferences", dict(theme=theme, language=language, warning=warning, critical=critical))

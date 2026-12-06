@@ -1,0 +1,9 @@
+<fieldset class="setup-account">
+  <legend>{{ tr("Compte") }}</legend>
+  <div class="recherche">
+    <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80"></label>
+    <label class="champ">{{ tr("Mot de passe provisoire") }} <input name="password" type="password" minlength="10" maxlength="200" autocomplete="new-password"></label>
+    <label class="champ">{{ tr("Rôle") }} <select name="role"><option value="user">{{ tr("Élève") }}</option><option value="moderator">{{ tr("Modérateur") }}</option><option value="admin">{{ tr("Administrateur") }}</option></select></label>
+  </div>
+  <button class="bouton bouton-secondaire setup-remove-account" type="button" hidden>{{ tr("Retirer ce compte") }}</button>
+</fieldset>

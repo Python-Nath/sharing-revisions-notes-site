@@ -10,6 +10,7 @@ Le Python répond aux routes. Le JavaScript des pages appelle ces mêmes routes.
 import os
 from io import BytesIO
 import secrets
+from tempfile import NamedTemporaryFile
 from datetime import timedelta
 from pathlib import Path
 
@@ -51,20 +52,23 @@ def _load_secret():
         return from_env
 
     folder = Path(os.environ.get("SITE_DATA_DIR", Path(__file__).parent / "instance")).resolve()
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     secret_file = folder / "jwt_secret"
-    if secret_file.is_file():
-        saved = secret_file.read_text(encoding="utf-8").strip()
-        if saved:
-            return saved
+    if not secret_file.exists():
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder) as pending:
+            pending.write(secrets.token_urlsafe(64))
+            pending.flush()
+            try:
+                os.link(pending.name, secret_file)
+            except FileExistsError:
+                pass
 
-    generated = secrets.token_urlsafe(64)
-    secret_file.write_text(generated, encoding="utf-8")
-    try:
-        os.chmod(secret_file, 0o600)
-    except OSError:
-        pass
-    return generated
+    if secret_file.stat().st_mode & 0o077:
+        secret_file.chmod(0o600)
+    saved = secret_file.read_text(encoding="utf-8").strip()
+    if not saved:
+        raise RuntimeError("Le fichier jwt_secret est vide. Restaurez la clé ou supprimez le fichier pour la renouveler.")
+    return saved
 
 
 def create_app():

@@ -46,6 +46,16 @@ class User(db.Model):
         return f"<User {self.username}>"
 
 
+class LoginFailure(db.Model):
+    """Échec d’authentification partagé entre les workers du serveur."""
+
+    __tablename__ = "login_failures"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), nullable=False, index=True)
+    occurred_at = db.Column(db.Float, nullable=False, index=True)
+
+
 class Presence(db.Model):
     """Session ouverte : un jeton émis à la connexion, jusqu'à expiration ou déconnexion.
 

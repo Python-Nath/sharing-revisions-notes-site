@@ -24,9 +24,8 @@ os.environ["LOGIN_MAX_ATTEMPTS"] = "30"
 
 from werkzeug.security import generate_password_hash
 
-from app import app
-from internal.auth.routes import _ATTEMPTS
-from internal.database.model import Sheet, User, db
+from app import app, create_app
+from internal.database.model import LoginFailure, Sheet, User, db
 
 
 def verifier(condition, message):
@@ -428,6 +427,8 @@ def verifier_mot_de_passe():
     verifier(entree.status_code == 200, entree.get_json())
     verifier(entree.get_json()["must_change_password"] is True, entree.get_json())
     verifier(entree.get_json()["home"] == "/auth/mot-de-passe", entree.get_json())
+    autre_session = app.test_client()
+    connecter(autre_session, "nouveau", "MotDePasse-Test-9")
     entete = csrf(client)
 
     ferme = client.get("/users/dashboard", headers={"Accept": "text/html"})
@@ -468,6 +469,7 @@ def verifier_mot_de_passe():
         headers=entete,
     )
     verifier(ok.status_code == 200 and ok.get_json()["must_change_password"] is False, ok.get_json())
+    verifier(autre_session.get("/auth/me").status_code == 401, "une autre session survit au changement de mot de passe")
     verifier(client.get("/info/matiere").status_code == 200, "le site reste fermé après le changement")
 
     volontaire = client.get("/auth/mot-de-passe")
@@ -615,12 +617,15 @@ def scenario():
     comptes = client.get("/admin/comptes-page", headers={"Accept": "text/html"})
     verifier(comptes.status_code == 200 and "eleve" in comptes.get_data(as_text=True), "page des comptes admin")
     verifier("Rechercher un compte" in comptes.get_data(as_text=True), "la recherche de comptes manque")
+    session_eleve = app.test_client()
+    connecter(session_eleve, "eleve", "MotDePasse-Test-9")
     ban = client.post(f"/admin/dashboard/ban/{eleve_id}", headers=entete_admin)
     verifier(ban.status_code == 200, f"suspension impossible : {ban.get_json()}")
     refuse = client.post("/auth/login", json={"username": "eleve", "password": "MotDePasse-Test-9"})
     verifier(refuse.status_code == 403, "un compte suspendu peut encore entrer")
     retour = client.post(f"/admin/dashboard/unban/{eleve_id}", headers=entete_admin)
     verifier(retour.status_code == 200, "réactivation impossible")
+    verifier(session_eleve.get("/auth/me").status_code == 401, "la réactivation a rétabli une ancienne session")
     soi = client.post(f"/admin/dashboard/role/{admin_id}", json={"role": "user"}, headers=entete_admin)
     verifier(soi.status_code == 403, "un admin a changé son propre rôle")
     promotion = client.post(
@@ -735,13 +740,20 @@ def scenario():
     verifier_droits()
     verifier_mot_de_passe()
 
-    _ATTEMPTS.clear()
+    with app.app_context():
+        LoginFailure.query.delete()
+        db.session.commit()
     os.environ["LOGIN_MAX_ATTEMPTS"] = "2"
     client.post("/auth/login", json={"username": "personne", "password": "a"})
     client.post("/auth/login", json={"username": "personne", "password": "b"})
-    bloque = client.post("/auth/login", json={"username": "personne", "password": "c"})
+    trop_gros = client.post("/auth/login", json={"username": "personne", "password": "a" * 17000})
+    verifier(trop_gros.status_code == 413, "le corps de la requête de connexion n’est pas borné")
+    autre_worker = create_app().test_client()
+    bloque = autre_worker.post("/auth/login", json={"username": "personne", "password": "c"})
     verifier(bloque.status_code == 429, "le plafond de tentatives ne s'applique pas")
-    _ATTEMPTS.clear()
+    with app.app_context():
+        LoginFailure.query.delete()
+        db.session.commit()
 
 
 def verifier_comptes_et_signalements():
@@ -990,11 +1002,17 @@ def verifier_communaute_configuration_stockage():
     values = {"theme": "azur", "language": "de", "warning": "70", "critical": "90",
               "username": "premier-compte", "password": "Temporaire-090", "role": "admin"}
     assert owner.post(config, data={**values, "warning": "95"}, headers=owner_headers).status_code == 400
-    assert owner.post(config, data=values, headers=owner_headers).status_code == 200
+    duplicate = {**values, "username": ["premier-compte", "premier-compte"],
+                 "password": ["Temporaire-090", "Temporaire-091"], "role": ["admin", "user"]}
+    assert owner.post(config, data=duplicate, headers=owner_headers).status_code == 409
+    multiple = {**duplicate, "username": ["premier-compte", "second-compte"]}
+    assert owner.post(config, data=multiple, headers=owner_headers).status_code == 200
     assert 'lang="de" data-theme="azur"' in app.test_client().get("/accueil").get_data(as_text=True)
     with app.app_context():
         user = User.query.filter_by(username="premier-compte").one()
         assert user.role == "admin" and user.must_change_password
+        second = User.query.filter_by(username="second-compte").one()
+        assert second.role == "user" and second.must_change_password
         first = Sheet.query.first()
         if first is None:
             raise AssertionError("Aucune fiche pour le tri")

@@ -3,7 +3,7 @@
 {% block contenu %}
 <div class="page-parametres">
   <section class="intro intro-catalogue"><div><h1>{{ tr("Configuration du site") }}</h1>
-  {% if initial %}<p>{{ tr("Bienvenue ! Configure le site et crée ton premier compte utilisateur.") }}</p>{% endif %}
+  {% if initial %}<p>{{ tr("Bienvenue ! Configure le site et crée les premiers comptes.") }}</p>{% endif %}
   </div></section>
   <form method="post" data-api-form>
     <section class="panneau panneau-apparence">
@@ -22,16 +22,19 @@
     </section>
     {% if initial %}
       <section class="panneau">
-        <h2>{{ tr("Créer un compte") }}</h2>
+        <h2>{{ tr("Premiers comptes") }}</h2>
         <p>{{ tr("Facultatif. Tu pourras créer d’autres comptes depuis l’administration.") }}</p>
-        <div class="recherche">
-          <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80"></label>
-          <label class="champ">{{ tr("Mot de passe provisoire") }} <input name="password" type="password" minlength="10" maxlength="200" autocomplete="new-password"></label>
-          <label class="champ">{{ tr("Rôle") }} <select name="role"><option value="user">{{ tr("Élève") }}</option><option value="moderator">{{ tr("Modérateur") }}</option><option value="admin">{{ tr("Administrateur") }}</option></select></label>
+        <div id="setup-accounts">
+          {% include "setup_account.html" %}
         </div>
+        <template id="setup-account-template">{% include "setup_account.html" %}</template>
+        <button id="setup-add-account" class="bouton bouton-secondaire" type="button">{{ tr("Ajouter un compte") }}</button>
       </section>
     {% endif %}
     <button class="bouton" type="submit">{{ tr("Enregistrer") }}</button><p class="statut" role="status"></p>
   </form>
 </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='setup.js') }}"></script>
 {% endblock %}

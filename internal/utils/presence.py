@@ -75,16 +75,18 @@ def fermer_presence(jti):
     db.session.commit()
 
 
-def est_revoquee(jti):
-    """Vrai seulement si cette session a été fermée explicitement.
+def revoquer_sessions(user_id, sauf_jti=None):
+    """Révoque les sessions du compte dans la transaction de l’appelant."""
+    sessions = Presence.query.filter_by(user_id=user_id, revoked=False)
+    if sauf_jti is not None:
+        sessions = sessions.filter(Presence.jti != sauf_jti)
+    sessions.update({Presence.revoked: True}, synchronize_session=False)
 
-    Les jetons émis avant ce suivi n'ont pas de ligne : ils restent valables
-    jusqu'à leur expiration, le ban étant vérifié à part.
-    """
-    if not jti:
-        return False
-    ligne = db.session.get(Presence, jti)
-    return ligne is not None and bool(ligne.revoked)
+
+def est_revoquee(jti):
+    """Refuse les sessions révoquées et les jetons sans session enregistrée."""
+    ligne = db.session.get(Presence, jti) if jti else None
+    return ligne is None or bool(ligne.revoked)
 
 
 def toucher_presence(jti):

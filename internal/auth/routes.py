@@ -6,7 +6,6 @@ des données (envoi, suppression, ban).
 """
 
 import time
-from threading import Lock
 
 from flask import Blueprint, current_app, jsonify, render_template, request, url_for
 from flask_jwt_extended import (
@@ -21,12 +20,12 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from sqlalchemy.dialects.sqlite import insert
 
-from internal.database.model import Appearance, LanguagePreference, User, db
+from internal.database.model import Appearance, LanguagePreference, LoginFailure, User, db
 from internal.utils.access import destination_sure, home_for_role, require_user
 from internal.utils.appearance import THEMES, account_theme
 from internal.utils.http import safe_next_url
 from internal.utils.i18n import LANGUAGES, account_language, translate
-from internal.utils.presence import fermer_presence, ouvrir_presence
+from internal.utils.presence import fermer_presence, ouvrir_presence, revoquer_sessions
 from internal.utils.site_gate import lire_etat
 from internal.utils.site_config import preferences, setting
 from internal.utils.users import public_profile
@@ -43,8 +42,6 @@ auth_bp = Blueprint(
 # Hash fictif : si l'identifiant n'existe pas, on vérifie quand même un hash.
 # Le temps de réponse reste proche, et on ne révèle pas si le compte existe.
 _DUMMY_HASH = generate_password_hash("mot-de-passe-inutilisable")
-_ATTEMPTS = {}
-_ATTEMPTS_LOCK = Lock()
 _WINDOW_SECONDS = 600
 
 
@@ -68,48 +65,43 @@ def login_blocked(username):
     On limite par identifiant, pas par adresse IP : derrière Nginx, toute
     l'école peut partager la même IP, et un plafond global bloquerait tout le monde.
     """
-    now = time.time()
-    key = _attempt_key(username)
-    with _ATTEMPTS_LOCK:
-        recent = [moment for moment in _ATTEMPTS.get(key, []) if now - moment < _WINDOW_SECONDS]
-        _ATTEMPTS[key] = recent
-        return len(recent) >= _max_attempts()
+    return LoginFailure.query.filter(
+        LoginFailure.username == _attempt_key(username),
+        LoginFailure.occurred_at > time.time() - _WINDOW_SECONDS,
+    ).count() >= _max_attempts()
 
 
 def login_failed(username):
-    """Mémorise un échec de mot de passe."""
-    key = _attempt_key(username)
-    with _ATTEMPTS_LOCK:
-        _ATTEMPTS.setdefault(key, []).append(time.time())
+    """Mémorise un échec et purge les tentatives expirées."""
+    now = time.time()
+    LoginFailure.query.filter(LoginFailure.occurred_at <= now - _WINDOW_SECONDS).delete()
+    db.session.add(LoginFailure(username=_attempt_key(username), occurred_at=now))
+    db.session.commit()
 
 
 def login_succeeded(username):
     """Oublie les échecs après une connexion valide."""
-    with _ATTEMPTS_LOCK:
-        _ATTEMPTS.pop(_attempt_key(username), None)
+    LoginFailure.query.filter_by(username=_attempt_key(username)).delete()
+    db.session.commit()
 
 
 def etat_tentatives():
     """Identifiants encore suivis, et ceux qui ont atteint le plafond."""
-    now = time.time()
+    recent = (
+        db.session.query(LoginFailure.username, db.func.count())
+        .filter(LoginFailure.occurred_at > time.time() - _WINDOW_SECONDS)
+        .group_by(LoginFailure.username)
+        .order_by(LoginFailure.username)
+        .all()
+    )
     plafond = _max_attempts()
-    bloques = []
-    suivis = 0
-    with _ATTEMPTS_LOCK:
-        for key, moments in _ATTEMPTS.items():
-            recents = [moment for moment in moments if now - moment < _WINDOW_SECONDS]
-            if not recents:
-                continue
-            suivis += 1
-            if len(recents) >= plafond:
-                bloques.append(key)
-    bloques.sort()
-    return {"bloques": bloques, "suivis": suivis}
+    return {"bloques": [key for key, count in recent if count >= plafond], "suivis": len(recent)}
 
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
     """Vérifie l'identifiant et pose le cookie de session."""
+    request.max_content_length = 16 * 1024
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
         return jsonify({"error": "Un objet JSON est requis"}), 400
@@ -239,6 +231,7 @@ def mot_de_passe_page():
 @jwt_required()
 def changer_mot_de_passe():
     """Remplace le mot de passe après vérification de l'ancien."""
+    request.max_content_length = 16 * 1024
     user, error = require_user()
     if error:
         return error
@@ -256,6 +249,7 @@ def changer_mot_de_passe():
         return jsonify({"error": message}), code
     user.password = generate_password_hash(data.get("nouveau"))
     user.must_change_password = False
+    revoquer_sessions(user.id, sauf_jti=get_jwt()["jti"])
     db.session.commit()
     login_succeeded(user.username)
     initial = user.role == "owner" and setting("initial_setup", False)

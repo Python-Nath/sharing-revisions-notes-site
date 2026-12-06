@@ -123,7 +123,7 @@ docker compose exec site flask --app app creer-proprietaire
 curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
 ```
 
-La commande de création du propriétaire demande le mot de passe en saisie masquée. Utilise un mot de passe provisoire. À sa première connexion, le propriétaire choisit son mot de passe définitif, puis configure le thème et la langue par défaut, les seuils de disque et son premier compte. Les autres comptes se créent depuis Administration.
+La commande de création du propriétaire demande le mot de passe en saisie masquée. Utilise un mot de passe provisoire. À sa première connexion, le propriétaire choisit son mot de passe définitif, puis configure le thème et la langue par défaut, les seuils de disque et jusqu’à 20 premiers comptes. D’autres comptes peuvent être créés ensuite depuis Administration.
 
 Le script construit et teste l’image avant de démarrer le site. Il installe ensuite un minuteur systemd qui vérifie GitHub après le démarrage du serveur, puis toutes les minutes. Le compte du service doit pouvoir faire un `git fetch` sans interaction, y compris si le dépôt utilise SSH. Les données restent dans le volume Docker `instance`.
 
@@ -179,6 +179,14 @@ La restauration refuse d’écraser une base. Si l’import signale un document 
 
 Conserve une copie du dossier de données du volume Docker pendant un arrêt du service ou utilise l’API de sauvegarde SQLite. Garde aussi la version Docker déployée et la configuration du proxy. Pour revenir à l’installation précédente après une migration, repointe le proxy vers l’ancien service et redémarre celui-ci à partir de ses données sauvegardées. Les écritures effectuées dans le nouveau service après la bascule nécessitent une reprise séparée.
 
+
+## Sécurité
+
+Les modifications de comptes sont protégées par le contrôle des rôles et un jeton CSRF.
+Après un changement de mot de passe, les autres sessions du compte sont fermées. Une
+suspension révoque toutes les sessions, même si le compte est réactivé par la suite.
+Les échecs de connexion sont comptés dans SQLite sur dix minutes, entre tous les workers.
+Pour signaler une vulnérabilité, contacte le mainteneur en privé avant toute publication.
 
 ## Exécutables Linux
 
