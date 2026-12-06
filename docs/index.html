@@ -279,7 +279,7 @@ venv/bin/python tests/test_flows.py
 <h2>Width and layout</h2>
 <ul>
 <li>The account form switches to two columns at 40 rem. Long fields and instructions can span the full form.</li>
-<li>At 46 rem and wider, the home and staff catalog retain filters at the side. The wider catalog wrapper can reach 104 rem. The card grid keeps useful card dimensions even when few matches are returned. The filters remain reachable above the results on narrow screens.</li>
+<li>At 46 rem and wider, the home and staff catalog retain filters at the side. The wider catalog wrapper can reach 104 rem. The results list places one sheet per row. Each row has a themed course label, grouped metadata and visible actions. The content and action columns wrap independently when space is limited. The filters remain reachable above the results on narrow screens.</li>
 <li>At 64 rem of width and 48 rem of height, the sidebar can stick while scrolling. The responsive header and panels adapt at narrower widths.</li>
 <li>Menus, buttons and tabs wrap. Large tables scroll independently. The cookie notice leaves room at the bottom of narrow pages. Motion-aware users get reduced transitions.</li>
 </ul>
@@ -314,7 +314,7 @@ venv/bin/python tests/test_flows.py
 </tr>
 <tr>
 <td>Cards</td>
-<td><code>buildSheetCard</code> renders metadata and actions. Its related helpers create the star button and the comments region. User strings are assigned as text</td>
+<td><code>buildSheetCard</code> renders metadata and actions. The download and star actions are visible next to the course and author details. Comments, reporting and any permitted staff actions occupy the second action row. The comments panel expands below its sheet. User strings are assigned as text</td>
 </tr>
 <tr>
 <td>Search</td>
@@ -1584,27 +1584,27 @@ venv/bin/python tests/test_flows.py
 <li><code>goToLogin()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L142">static/common.js</a></li>
 <li><code>buildStarButton(fiche)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L147">static/common.js</a></li>
 <li><code>formatLabel(nombre, actif)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L152">static/common.js</a></li>
-<li><code>renderComments(fiche, panneau)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L178">static/common.js</a></li>
-<li><code>buildCommentsPanel(fiche)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L338">static/common.js</a></li>
-<li><code>buildSheetCard(fiche, actions)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L357">static/common.js</a></li>
-<li><code>deleteSheet(url)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L424">static/common.js</a></li>
-<li><code>mountSheetSearch(formulaire, zone, actionsPour)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L438">static/common.js</a></li>
-<li><code>searchCriteria()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L445">static/common.js</a></li>
-<li><code>renderSearchResults(reponse)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L455">static/common.js</a></li>
-<li><code>runSearch()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L482">static/common.js</a></li>
-<li><code>scheduleSearch()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L508">static/common.js</a></li>
-<li><code>mountCourseSelector(racine, options)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L538">static/common.js</a></li>
-<li><code>createSelect(etiquette)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L550">static/common.js</a></li>
-<li><code>clearOptions(select, libelle)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L561">static/common.js</a></li>
-<li><code>fillOptions(select, noms, libelle)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L569">static/common.js</a></li>
-<li><code>onlyAvailableOption(select)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L585">static/common.js</a></li>
-<li><code>completeCourse()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L598">static/common.js</a></li>
-<li><code>notifySelection()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L603">static/common.js</a></li>
-<li><code>loadSpecializations()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L609">static/common.js</a></li>
-<li><code>loadGrades()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L644">static/common.js</a></li>
-<li><code>renderNavigation()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L727">static/common.js</a></li>
-<li><code>closeMenusOnAction()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L797">static/common.js</a></li>
-<li><code>initializeCookieNotice()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L806">static/common.js</a></li>
+<li><code>renderComments(fiche, panneau)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L179">static/common.js</a></li>
+<li><code>buildCommentsPanel(fiche)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L339">static/common.js</a></li>
+<li><code>buildSheetCard(sheet, actions = [])</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L359">static/common.js</a></li>
+<li><code>deleteSheet(url)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L441">static/common.js</a></li>
+<li><code>mountSheetSearch(formulaire, zone, actionsPour)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L455">static/common.js</a></li>
+<li><code>searchCriteria()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L462">static/common.js</a></li>
+<li><code>renderSearchResults(reponse)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L472">static/common.js</a></li>
+<li><code>runSearch()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L499">static/common.js</a></li>
+<li><code>scheduleSearch()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L525">static/common.js</a></li>
+<li><code>mountCourseSelector(racine, options)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L555">static/common.js</a></li>
+<li><code>createSelect(etiquette)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L567">static/common.js</a></li>
+<li><code>clearOptions(select, libelle)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L578">static/common.js</a></li>
+<li><code>fillOptions(select, noms, libelle)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L586">static/common.js</a></li>
+<li><code>onlyAvailableOption(select)</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L602">static/common.js</a></li>
+<li><code>completeCourse()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L615">static/common.js</a></li>
+<li><code>notifySelection()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L620">static/common.js</a></li>
+<li><code>loadSpecializations()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L626">static/common.js</a></li>
+<li><code>loadGrades()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L661">static/common.js</a></li>
+<li><code>renderNavigation()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L744">static/common.js</a></li>
+<li><code>closeMenusOnAction()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L814">static/common.js</a></li>
+<li><code>initializeCookieNotice()</code> — <a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/common.js#L823">static/common.js</a></li>
 </ul>
 </details>
 <details class="reference-entry"><summary>static/comptes.js</summary><p><a href="https://github.com/Python-Nath/sharing-revisions-notes-site/blob/main/static/comptes.js">static/comptes.js</a></p>

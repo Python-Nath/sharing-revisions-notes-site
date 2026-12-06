@@ -153,7 +153,8 @@ function buildStarButton(fiche) {
     const compte = Number(nombre) || 0;
     bouton.textContent = (actif ? "★ " : "☆ ") + compte;
     bouton.setAttribute("aria-pressed", actif ? "true" : "false");
-    bouton.setAttribute("aria-label", actif ? tr("Retirer mon étoile") : tr("Mettre une étoile"));
+    const action = tr(actif ? "Retirer mon étoile" : "Mettre une étoile");
+    bouton.setAttribute("aria-label", action + " · " + tr("Étoiles") + ": " + compte);
   }
 
   formatLabel(fiche.etoiles, fiche.etoile_moi);
@@ -340,6 +341,7 @@ function buildCommentsPanel(fiche) {
   bloc.className = "commentaires";
   const ouvrir = document.createElement("button");
   ouvrir.type = "button";
+  ouvrir.className = "bouton bouton-secondaire";
   ouvrir.textContent = tr("Commentaires");
   const panneau = document.createElement("div");
   panneau.hidden = true;
@@ -354,71 +356,86 @@ function buildCommentsPanel(fiche) {
 }
 
 /* Render a sheet card with textContent for user text. */
-function buildSheetCard(fiche, actions) {
-  const carte = document.createElement("article");
-  carte.className = "fiche";
+function buildSheetCard(sheet, actions = []) {
+  const card = document.createElement("article");
+  card.className = "fiche";
+  const layout = document.createElement("div");
+  layout.className = "sheet-layout";
+  const content = document.createElement("div");
+  content.className = "sheet-content";
 
-  const titre = document.createElement("h3");
-  titre.textContent = fiche.title || tr("Sans titre");
+  const course = document.createElement("p");
+  course.className = "sheet-course";
+  course.textContent = [sheet.matiere, sheet.classe, sheet.specialite].filter(Boolean).map(tr).join(" · ");
 
-  const meta = document.createElement("p");
-  meta.className = "meta";
-  meta.textContent = [fiche.author, tr(fiche.matiere), tr(fiche.classe), tr(fiche.specialite)]
-    .filter(Boolean)
-    .join(" · ");
+  const title = document.createElement("h3");
+  title.textContent = sheet.title || tr("Sans titre");
+  content.append(title);
+  if (course.textContent) content.append(course);
 
-  const description = document.createElement("p");
-  description.textContent = fiche.desc || "";
-
-  const fichier = document.createElement("p");
-  fichier.className = "fichier";
-  fichier.textContent = fiche.original_filename || "";
-
-  const barre = document.createElement("div");
-  barre.className = "barre-fiche";
-  if (fiche.id) barre.append(buildStarButton(fiche));
-  const menu = document.createElement("details");
-  menu.className = "menu-liste";
-  const resume = document.createElement("summary");
-  resume.textContent = tr("Actions");
-  const panneau = document.createElement("div");
-  panneau.className = "menu-panneau";
-  const lien = document.createElement("a");
-  lien.textContent = tr("Télécharger");
-  lien.href = "/download/"
-    + encodeURIComponent(fiche.matiere) + "/"
-    + encodeURIComponent(fiche.classe) + "/"
-    + encodeURIComponent(fiche.specialite) + "/"
-    + encodeURIComponent(fiche.id);
-  panneau.append(lien);
-  (actions || []).forEach(function (action) {
-    if (action.href) {
-      const aller = document.createElement("a");
-      aller.href = action.href;
-      aller.textContent = action.libelle;
-      panneau.append(aller);
-      return;
-    }
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.textContent = action.libelle;
-    bouton.addEventListener("click", action.onClick);
-    panneau.append(bouton);
-  });
-  if (fiche.id) {
-    const signaler = document.createElement("a");
-    signaler.href = "/communaute/signaler?sheet_id=" + encodeURIComponent(fiche.id);
-    signaler.textContent = tr("Signaler la fiche");
-    panneau.append(signaler);
-    const commentaires = buildCommentsPanel(fiche);
-    panneau.append(commentaires.ouvrir);
-    carte.append(titre, meta, description, fichier, barre, commentaires.bloc);
-  } else {
-    carte.append(titre, meta, description, fichier, barre);
+  if (sheet.desc) {
+    const description = document.createElement("p");
+    description.className = "sheet-description";
+    description.textContent = sheet.desc;
+    content.append(description);
   }
-  menu.append(resume, panneau);
-  barre.append(menu);
-  return carte;
+
+  const metadata = document.createElement("p");
+  metadata.className = "sheet-metadata";
+  if (sheet.author) {
+    const author = document.createElement("span");
+    author.textContent = tr("Auteur") + ": " + sheet.author;
+    metadata.append(author);
+  }
+  if (sheet.original_filename) {
+    const file = document.createElement("span");
+    file.textContent = tr("Fichier") + ": " + sheet.original_filename;
+    metadata.append(file);
+  }
+  if (metadata.childElementCount) content.append(metadata);
+
+  layout.append(content);
+  card.append(layout);
+  if (!sheet.id) return card;
+
+  const controls = document.createElement("div");
+  controls.className = "sheet-controls";
+  const download = document.createElement("a");
+  download.className = "bouton";
+  download.textContent = tr("Télécharger");
+  download.href = "/download/"
+    + [sheet.matiere, sheet.classe, sheet.specialite, sheet.id].map(encodeURIComponent).join("/");
+  const comments = buildCommentsPanel(sheet);
+
+  const primaryActions = document.createElement("div");
+  primaryActions.className = "sheet-actions";
+  primaryActions.append(buildStarButton(sheet), download);
+
+  const secondaryActions = document.createElement("div");
+  secondaryActions.className = "sheet-actions sheet-actions-secondary";
+  const report = document.createElement("a");
+  report.className = "sheet-report";
+  report.href = "/communaute/signaler?sheet_id=" + encodeURIComponent(sheet.id);
+  report.textContent = tr("Signaler la fiche");
+  secondaryActions.append(comments.ouvrir, report);
+
+  for (const action of actions) {
+    const control = document.createElement(action.href ? "a" : "button");
+    control.className = "bouton " + (action.classe || "bouton-secondaire");
+    control.textContent = action.libelle;
+    if (action.href) {
+      control.href = action.href;
+    } else {
+      control.type = "button";
+      control.addEventListener("click", action.onClick);
+    }
+    secondaryActions.append(control);
+  }
+
+  controls.append(primaryActions, secondaryActions);
+  layout.append(controls);
+  card.append(comments.bloc);
+  return card;
 }
 
 function deleteSheet(url) {

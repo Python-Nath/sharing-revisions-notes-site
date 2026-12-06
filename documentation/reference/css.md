@@ -28,7 +28,7 @@ The base palette is Paper. Azur and Night override the same tokens on `data-them
 ## Width and layout
 
 - The account form switches to two columns at 40 rem. Long fields and instructions can span the full form.
-- At 46 rem and wider, the home and staff catalog retain filters at the side. The wider catalog wrapper can reach 104 rem. The card grid keeps useful card dimensions even when few matches are returned. The filters remain reachable above the results on narrow screens.
+- At 46 rem and wider, the home and staff catalog retain filters at the side. The wider catalog wrapper can reach 104 rem. The results list places one sheet per row. Each row has a themed course label, grouped metadata and visible actions. The content and action columns wrap independently when space is limited. The filters remain reachable above the results on narrow screens.
 - At 64 rem of width and 48 rem of height, the sidebar can stick while scrolling. The responsive header and panels adapt at narrower widths.
 - Menus, buttons and tabs wrap. Large tables scroll independently. The cookie notice leaves room at the bottom of narrow pages. Motion-aware users get reduced transitions.
 

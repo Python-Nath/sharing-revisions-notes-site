@@ -14,7 +14,7 @@
 ## Features
 
 - Browse courses by subject, grade and specialization, or search by title, description, author and minimum stars.
-- On the home page, the first twelve notes are ranked by stars until a course or search is selected. Ties are sorted by title and ID.
+- On the home page, the first twelve notes are ranked by stars until a course or search is selected. Ties are sorted by title and ID. Notes appear one per row with the course, author, file, stars and direct actions visible.
 - Publish a file with a title and description. The signed-in account is recorded as its author. Public downloads use a sanitized filename.
 - Student, moderator and administrator accounts with a single site owner. First login requires changing the temporary password.
 - One star per account and sheet. Comments can reach students, staff or both. One handler can follow the comment and remove it after correcting the sheet.

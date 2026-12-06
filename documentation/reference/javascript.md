@@ -10,7 +10,7 @@ The application uses plain browser scripts. [base.html](../../templates/base.htm
 | HTTP | `readCookie` reads the CSRF value and `api` calls the endpoint with same-origin credentials. Writes include the CSRF header. JSON and multipart bodies have separate paths. Callers receive `ok`, `status` and `data` even for network failures |
 | Feedback | `showStatus` updates a page’s status element. Comment actions can use a localized inline status |
 | Navigation | `renderNavigation` reads the current account, builds available links and dispatches `compte-connu`. The destination helpers restrict automatic redirects to a suitable workspace |
-| Cards | `buildSheetCard` renders metadata and actions. Its related helpers create the star button and the comments region. User strings are assigned as text |
+| Cards | `buildSheetCard` renders metadata and actions. The download and star actions are visible next to the course and author details. Comments, reporting and any permitted staff actions occupy the second action row. The comments panel expands below its sheet. User strings are assigned as text |
 | Search | `mountSheetSearch` collects filters, debounces typing, keeps a request counter to discard late responses and switches between the search and default result regions |
 | Courses | `mountCourseSelector` loads subjects, classes and specializations in sequence. It keeps a valid last course for the browser session and reports selection changes to the caller |
 | Shared forms | The `data-api-form` handler serializes inputs, prevents double submission, displays API messages and follows an authorized redirect returned by the route |
