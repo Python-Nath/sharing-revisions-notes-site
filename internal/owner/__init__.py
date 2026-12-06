@@ -1,1 +1,1 @@
-"""Blueprint du propriétaire, préfixe /owner."""
+"""Owner blueprint at /owner."""

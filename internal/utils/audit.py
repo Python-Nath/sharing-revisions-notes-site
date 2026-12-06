@@ -1,7 +1,4 @@
-"""Relevé chiffré du site, pour la page d'audit du propriétaire.
-
-Les comptes et les fiches sont stockés dans SQLite.
-"""
+"""Site-wide metrics for the owner’s audit, derived from SQLite."""
 
 import shutil
 from collections import defaultdict
@@ -13,7 +10,7 @@ from sqlalchemy.engine.url import make_url
 
 from internal.database.model import Course, Sheet, User
 from internal.utils.etoiles import classement
-from internal.utils.presence import resume_sessions, _iso, _maintenant
+from internal.utils.presence import summarize_sessions, _iso, _maintenant
 from internal.utils.security import EXTENSIONS_AUTORISEES, is_uuid
 
 
@@ -72,7 +69,7 @@ def _compte(user):
 
 
 def _parcourir():
-    """Fiches et catégories vides, sans charger le contenu des documents."""
+    """Return sheets and empty categories without loading document blobs."""
     categories = {(row.subject, row.school_class, row.speciality) for row in Course.query}
     fiches = []
     remplies = set()
@@ -96,7 +93,7 @@ def _parcourir():
 
 
 def collecter_audit():
-    """Dict JSON de tout ce qui se mesure sans inventer de donnée."""
+    """Build the JSON-compatible report from available data."""
     from internal.utils.site_gate import lire_etat
 
     maintenant = _maintenant()
@@ -233,7 +230,7 @@ def collecter_audit():
             "disque_utilise_octets": disque_utilise,
             "disque_libre_octets": disque_libre,
         },
-        "sessions": resume_sessions(),
+        "sessions": summarize_sessions(),
         "comptes": {
             "total": len(utilisateurs),
             "actifs": actifs,

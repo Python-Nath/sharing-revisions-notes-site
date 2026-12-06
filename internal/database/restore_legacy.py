@@ -1,4 +1,4 @@
-"""Copie la base historique dans un volume vide avec l’API de sauvegarde SQLite."""
+"""Copy a legacy database into an empty volume with the SQLite backup API."""
 
 import sqlite3
 import sys

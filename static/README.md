@@ -1,3 +1,3 @@
-# Interface web
+# Web interface
 
-Styles communs et scripts des pages. Les textes visibles doivent passer par le catalogue de traduction.
+Shared styles and page controllers. Use the interface translation catalog for user-facing copy. See the [CSS](../documentation/reference/css.md) and [JavaScript](../documentation/reference/javascript.md) guides.

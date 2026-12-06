@@ -1,1 +1,1 @@
-"""Outils partagés : chemins, fichiers, droits et réponses HTTP."""
+"""Shared file, path, access, and HTTP helpers."""

@@ -1,9 +1,9 @@
-/* Formulaire de modification, commun à l'élève, au modérateur et à l'admin. */
+/* Handle sheet edits for students, moderators, and administrators. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const metadata = lireJson("fiche-data") || {};
+  const metadata = readJson("fiche-data") || {};
   const formulaire = document.getElementById("form-modifier");
-  const selecteur = monterSelecteur(document.getElementById("selecteur"), {
+  const selecteur = mountCourseSelector(document.getElementById("selecteur"), {
     valeurs: {
       matiere: metadata.matiere,
       classe: metadata.classe,
@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
     event.preventDefault();
     const choix = selecteur.lire();
     if (!choix) {
-      afficherStatut("statut", tr("Choisis une matière, une classe et une spécialité."), "erreur");
+      showStatus("statut", tr("Choisis une matière, une classe et une spécialité."), "erreur");
       return;
     }
     const bouton = formulaire.querySelector("button[type=submit]");
@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
     api(formulaire.dataset.saveUrl, { method: "POST", body: data }).then(function (reponse) {
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Enregistrement impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Enregistrement impossible"), "erreur");
         return;
       }
       window.location.assign(formulaire.dataset.retourUrl);

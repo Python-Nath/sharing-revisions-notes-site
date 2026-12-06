@@ -1,13 +1,9 @@
-"""Relevé d'un élève, limité à ses propres fiches.
-
-Aucune session, aucun autre compte, aucun fichier qui ne lui appartient pas.
-Les commentaires réservés à l'équipe n'apparaissent pas s'il ne peut pas les lire.
-"""
+"""Personal audit restricted to owned sheets and comments the account can read."""
 
 from internal.database.model import Comment, User, db
-from internal.utils.catalogue import taille_octets, trouver_fiche, vue_publique
+from internal.utils.catalogue import sheet_size_bytes, find_sheet, public_sheet_view
 from internal.utils.commentaires import peut_voir
-from internal.utils.etoiles import annoter
+from internal.utils.etoiles import annotate_stars
 from internal.utils.presence import _iso, _maintenant
 from internal.utils.security import is_uuid
 
@@ -22,7 +18,7 @@ def _commentaires_visibles(user, file_ids):
     )
     visibles = []
     for comment in lignes:
-        meta = trouver_fiche(comment.file_id)
+        meta = find_sheet(comment.file_id)
         if meta is None:
             continue
         auteur = meta.get("author") if isinstance(meta.get("author"), str) else ""
@@ -32,17 +28,17 @@ def _commentaires_visibles(user, file_ids):
 
 
 def collecter_audit_perso(user):
-    """Dict JSON du relevé personnel."""
+    """Build a JSON-compatible personal audit report."""
     identifiants = [file_id for file_id in (user.uploaded_files or []) if is_uuid(file_id)]
     fiches = []
     for file_id in identifiants:
-        meta = trouver_fiche(file_id)
+        meta = find_sheet(file_id)
         if meta is None or meta.get("author") != user.username:
             continue
-        vue = vue_publique(meta)
-        vue["octets"] = taille_octets(meta)
+        vue = public_sheet_view(meta)
+        vue["octets"] = sheet_size_bytes(meta)
         fiches.append(vue)
-    annoter(fiches, user)
+    annotate_stars(fiches, user)
 
     file_ids = {fiche["id"] for fiche in fiches}
     telechargements = 0

@@ -1,9 +1,4 @@
-"""Espace administrateur.
-
-Mêmes adresses qu'avant pour le tableau de bord, la modification, la suppression
-et le ban. La page des comptes et le changement de rôle complètent cette page,
-qui était prévue mais pas encore branchée.
-"""
+"""Administrator routes for account and sheet management."""
 
 from flask import Blueprint, jsonify, render_template, request, url_for
 from flask_jwt_extended import jwt_required
@@ -16,17 +11,17 @@ from internal.database.model import Sheet, User, db
 from internal.utils.access import can_moderate, require_roles, require_user, set_ban, set_role
 from internal.utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from internal.utils.http import error_response
-from internal.utils.presence import revoquer_sessions
-from internal.utils.recherche import chercher_comptes
+from internal.utils.presence import revoke_sessions
+from internal.utils.recherche import search_accounts
 from internal.utils.users import list_profiles, public_profile
 
 
-# Les pages sont dans templates/ et le script dans static/.
+# Page templates live in templates/ and browser scripts in static/.
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
 def _admin_only():
-    """Compte connecté, puis contrôle du rôle admin."""
+    """Require a signed-in administrator or owner."""
     user, error = require_user()
     if error:
         return None, error
@@ -39,7 +34,7 @@ def _admin_only():
 @admin_bp.route("/dashboard", methods=["GET"])
 @jwt_required()
 def dashboard():
-    """Page pour parcourir les cours et modérer les fiches."""
+    """Show the course browser and sheet moderation dashboard."""
     user, error = _admin_only()
     if error:
         return error
@@ -55,7 +50,7 @@ def dashboard():
 @admin_bp.route("/comptes-page", methods=["GET"])
 @jwt_required()
 def comptes_page():
-    """Liste des comptes, avec changement de rôle et suspension."""
+    """List accounts with role changes and suspensions."""
     user, error = _admin_only()
     if error:
         return error
@@ -72,11 +67,11 @@ def comptes_page():
 @admin_bp.route("/comptes/recherche", methods=["GET"])
 @jwt_required()
 def recherche_comptes():
-    """Comptes selon le nom, le rôle ou l'état. Réservé à l'administration et au propriétaire."""
+    """Filter accounts by name, role, or status for authorized staff."""
     _user, error = _admin_only()
     if error:
         return error
-    resultat, erreur = chercher_comptes(request.args)
+    resultat, erreur = search_accounts(request.args)
     if erreur:
         return jsonify({"error": erreur[0]}), erreur[1]
     return jsonify(resultat), 200
@@ -85,7 +80,7 @@ def recherche_comptes():
 @admin_bp.route("/dashboard/modify/<file_id>", methods=["GET"])
 @jwt_required()
 def modify_file(file_id):
-    """Formulaire de modification d'une fiche, quel qu'en soit l'auteur."""
+    """Show the sheet editor regardless of who authored the sheet."""
     user, error = _admin_only()
     if error:
         return error
@@ -107,7 +102,7 @@ def modify_file(file_id):
 @admin_bp.route("/dashboard/modify/save/<file_id>", methods=["POST"])
 @jwt_required()
 def save_modified_file(file_id):
-    """Enregistre la modération. L'auteur d'origine est conservé."""
+    """Save a moderation edit while preserving the original author."""
     _user, error = _admin_only()
     if error:
         return error
@@ -120,7 +115,7 @@ def save_modified_file(file_id):
 @admin_bp.route("/dashboard/delete/<file_id>", methods=["DELETE"])
 @jwt_required()
 def delete_file(file_id):
-    """Supprime une fiche et la retire du compte de son auteur."""
+    """Delete a sheet and remove it from its author’s account."""
     _user, error = _admin_only()
     if error:
         return error
@@ -130,7 +125,7 @@ def delete_file(file_id):
 @admin_bp.route("/dashboard/ban/<user_id>", methods=["POST"])
 @jwt_required()
 def ban_user(user_id):
-    """Suspend un élève ou un modérateur. Le jeton déjà émis devient inutilisable."""
+    """Suspend a student or moderator and revoke active sessions."""
     user, error = _admin_only()
     if error:
         return error
@@ -140,7 +135,7 @@ def ban_user(user_id):
 @admin_bp.route("/dashboard/unban/<user_id>", methods=["POST"])
 @jwt_required()
 def unban_user(user_id):
-    """Réactive un compte suspendu."""
+    """Reactivate a suspended account."""
     user, error = _admin_only()
     if error:
         return error
@@ -150,7 +145,7 @@ def unban_user(user_id):
 @admin_bp.route("/dashboard/role/<user_id>", methods=["POST"])
 @jwt_required()
 def change_role(user_id):
-    """Donne le rôle élève, modérateur ou administrateur."""
+    """Set the role to student, moderator, or administrator when permitted."""
     user, error = _admin_only()
     if error:
         return error
@@ -164,7 +159,7 @@ def change_role(user_id):
 @admin_bp.route("/comptes/<user_id>/modifier", methods=["GET", "POST"])
 @jwt_required()
 def compte_formulaire(user_id=None):
-    """Crée un compte ou met à jour son identité et son mot de passe provisoire."""
+    """Create an account or update its identity and temporary password."""
     actor, error = _admin_only()
     if error:
         return error
@@ -199,7 +194,7 @@ def compte_formulaire(user_id=None):
 
     identity_changed = account.id is not None and account.username != username
     if identity_changed or (account.id is not None and password):
-        revoquer_sessions(account.id)
+        revoke_sessions(account.id)
     account.name = name
     account.surname = surname
     account.username = username

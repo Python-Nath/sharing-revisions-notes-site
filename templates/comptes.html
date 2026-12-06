@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="intro">
-    <h1>{{ tr(titre) }}</h1>
+  <section class="intro intro-catalogue">
+    <div>
+      <h1>{{ tr(titre) }}</h1>
+    </div>
     <div class="ligne-actions">
       {% if peut_roles %}<a class="bouton" href="{{ url_for('admin.compte_formulaire') }}">{{ tr("Créer un compte") }}</a>{% endif %}
       <a class="bouton bouton-secondaire" href="{{ prefix }}/dashboard">{{ tr("Retour aux fiches") }}</a>
@@ -35,7 +37,7 @@
   </section>
   <p id="statut" class="statut" role="status"></p>
   <div class="table-scroll" role="region" aria-label="{{ tr('Tableau des comptes') }}" tabindex="0">
-    <table class="comptes">
+    <table class="comptes table-gestion">
       <thead>
         <tr>
           <th scope="col">{{ tr("Nom") }}</th>

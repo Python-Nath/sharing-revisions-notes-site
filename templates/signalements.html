@@ -1,19 +1,25 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Signalements") }} {% endblock %}
 {% block contenu %}
-  <h1>{{ tr("Signalements") }}</h1>
+  <div class="flux-messages">
+  <header class="intro intro-catalogue"><h1>{{ tr("Signalements") }}</h1></header>
   {% for report in reports.items %}
     <article class="panneau">
       <h2>{{ report.title }}</h2>
-      <p>{{ tr("Priorité") }} {{ report.priority }}/5 · {{ report.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+      <p class="meta-message"><span class="badge">{{ tr("Priorité") }} {{ report.priority }}/5</span> <time datetime="{{ report.created_at.isoformat() }}">{{ report.created_at.strftime('%d/%m/%Y %H:%M') }}</time></p>
       <p class="texte-signalement">{{ report.message }}</p>
       {% if report.image_type %}
-        <a href="{{ url_for('contact.report_image', report_id=report.id) }}">{{ tr("Ouvrir la capture") }}</a>
+        <a class="bouton bouton-secondaire" href="{{ url_for('contact.report_image', report_id=report.id) }}">{{ tr("Ouvrir la capture") }}</a>
       {% endif %}
     </article>
   {% else %}
-    <p>{{ tr("Aucun signalement.") }}</p>
+    <p class="etat-vide">{{ tr("Aucun signalement.") }}</p>
   {% endfor %}
-  {% if reports.has_prev %}<a href="{{ url_for('contact.reports_page', page=reports.prev_num) }}">{{ tr("Précédent") }}</a>{% endif %}
-  {% if reports.has_next %}<a href="{{ url_for('contact.reports_page', page=reports.next_num) }}">{{ tr("Suivant") }}</a>{% endif %}
+  {% if reports.has_prev or reports.has_next %}
+  <div class="ligne-actions pagination">
+    {% if reports.has_prev %}<a class="bouton bouton-secondaire" href="{{ url_for('contact.reports_page', page=reports.prev_num) }}">{{ tr("Précédent") }}</a>{% endif %}
+      {% if reports.has_next %}<a class="bouton bouton-secondaire" href="{{ url_for('contact.reports_page', page=reports.next_num) }}">{{ tr("Suivant") }}</a>{% endif %}
+  </div>
+{% endif %}
+</div>
 {% endblock %}

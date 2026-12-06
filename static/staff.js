@@ -1,13 +1,10 @@
-/* Tableau de bord admin et modérateur.
-
-   Le préfixe (/admin ou /moderator) vient de la page, donc les deux rôles
-   partagent ce script sans dupliquer les boutons. */
+/* Browse and moderate sheets using the current staff route prefix. */
 
 document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("compte-connu", function (event) {
     const role = event.detail && event.detail.role;
     if (role !== "moderator" && role !== "admin" && role !== "owner") {
-      window.location.replace(lienEspace(role || "user"));
+      window.location.replace(workspaceUrl(role || "user"));
       return;
     }
     demarrer();
@@ -25,7 +22,7 @@ function demarrer() {
   let choix = null;
   let chargement = 0;
 
-  function charger() {
+  function load() {
     const ticket = ++chargement;
     fichiers.replaceChildren();
     if (!choix) {
@@ -44,7 +41,7 @@ function demarrer() {
       if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
         return;
       }
       const liste = reponse.data.metadata || [];
@@ -66,16 +63,16 @@ function demarrer() {
             libelle: tr("Supprimer"),
             classe: "bouton-danger",
             onClick: function () {
-              supprimerFiche(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));
+              deleteSheet(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));
             }
           }
         ];
-        fichiers.append(carteFiche(fiche, actions));
+        fichiers.append(buildSheetCard(fiche, actions));
       });
     });
   }
 
-  monterRechercheFiches(document.getElementById("form-recherche"), document.getElementById("resultats"), function (fiche) {
+  mountSheetSearch(document.getElementById("form-recherche"), document.getElementById("resultats"), function (fiche) {
     return [
       {
         libelle: tr("Modifier"),
@@ -85,16 +82,16 @@ function demarrer() {
         libelle: tr("Supprimer"),
         classe: "bouton-danger",
         onClick: function () {
-          supprimerFiche(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));
+          deleteSheet(prefixe + "/dashboard/delete/" + encodeURIComponent(fiche.id));
         }
       }
     ];
   });
 
-  const selecteur = monterSelecteur(document.getElementById("selecteur"), {
+  const selecteur = mountCourseSelector(document.getElementById("selecteur"), {
     onChange: function (nouveau) {
       choix = nouveau;
-      charger();
+      load();
     }
   });
   selecteur.demarrer();

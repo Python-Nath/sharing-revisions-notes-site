@@ -1,12 +1,8 @@
-"""Recherche de fiches et de comptes.
-
-Les filtres sont combinés : chaque critère renseigné réduit la liste.
-Le texte est comparé tel quel, les caractères % et _ ne sont pas des jokers.
-"""
+"""Search sheets or accounts. Active filters narrow results and percent and underscore are literal characters."""
 
 from internal.database.model import User
-from internal.utils.catalogue import toutes_les_fiches, vue_publique
-from internal.utils.etoiles import annoter
+from internal.utils.catalogue import all_sheet_metadata, public_sheet_view
+from internal.utils.etoiles import annotate_stars
 from internal.utils.security import clean_text, segment_ok
 from internal.utils.users import public_profile
 
@@ -33,8 +29,8 @@ def _entier(valeur, plafond):
     return nombre, None
 
 
-def chercher_fiches(args, user):
-    """Retourne (données, None) ou (None, (message, code))."""
+def search_sheets(args, user):
+    """Return result data or a message and HTTP status."""
     q = (args.get("q") or "").strip()
     matiere = (args.get("matiere") or "").strip()
     classe = (args.get("classe") or "").strip()
@@ -54,8 +50,8 @@ def chercher_fiches(args, user):
         return None, ("Indique au moins un critère.", 400)
 
     vues = []
-    for meta in toutes_les_fiches():
-        vue = vue_publique(meta)
+    for meta in all_sheet_metadata():
+        vue = public_sheet_view(meta)
         if matiere and vue["matiere"] != matiere:
             continue
         if classe and vue["classe"] != classe:
@@ -71,7 +67,7 @@ def chercher_fiches(args, user):
             continue
         vues.append(vue)
 
-    annoter(vues, user)
+    annotate_stars(vues, user)
     if minimum:
         vues = [vue for vue in vues if vue["etoiles"] >= minimum]
     vues.sort(key=lambda vue: (-vue["etoiles"], (vue["title"] or "").casefold(), vue["id"]))
@@ -79,8 +75,8 @@ def chercher_fiches(args, user):
     return {"fiches": vues[:LIMITE_FICHES], "tronque": tronque}, None
 
 
-def chercher_comptes(args):
-    """Retourne (données, None) ou (None, (message, code))."""
+def search_accounts(args):
+    """Return result data or a message and HTTP status."""
     q = (args.get("q") or "").strip()
     role = (args.get("role") or "").strip()
     etat = (args.get("etat") or "").strip()

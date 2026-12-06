@@ -1,11 +1,4 @@
-"""Point d'entrée du site de fiches.
-
-Les adresses restent celles du projet :
-    /accueil, /upload/..., /download/...
-    /info/..., /auth/..., /users/..., /moderator/..., /admin/..., /owner/...
-
-Le Python répond aux routes. Le JavaScript des pages appelle ces mêmes routes.
-"""
+"""Application entry point. The browser scripts call the same Flask routes as HTML navigation. Public URLs retain their original paths."""
 
 import os
 from io import BytesIO
@@ -41,12 +34,7 @@ from internal.utils.http import error_response, redirect_to_login, wants_html
 
 
 def _load_secret():
-    """Clé de signature des jetons.
-
-    Elle vient de l'environnement en production. En local, elle est créée une
-    fois dans instance/jwt_secret (dossier ignoré par git) pour que les
-    sessions survivent à un redémarrage.
-    """
+    """Return the JWT signing key from the environment or an atomically created private file. The local file keeps sessions valid across restarts."""
     from_env = os.environ.get("JWT_SECRET_KEY")
     if from_env:
         return from_env
@@ -72,20 +60,20 @@ def _load_secret():
 
 
 def create_app():
-    """Construit l'application Flask, la base et les protections HTTP."""
+    """Configure Flask, the database, and HTTP protections."""
     data_dir = Path(os.environ.get("SITE_DATA_DIR", Path(__file__).parent / "instance")).resolve()
     app = Flask(__name__, instance_path=str(data_dir), static_folder="static", template_folder="templates")
     secret = _load_secret()
 
-    # 100 Mo, aligné sur la limite Nginx (client_max_body_size).
+    # 100 MB, matching the Nginx client_max_body_size limit.
     app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
     app.secret_key = secret
     app.config["JWT_SECRET_KEY"] = secret
     app.config["JWT_ALGORITHM"] = "HS256"
-    # Une séance de révision tient dans la journée, sans cookie éternel.
+    # Limit a signed-in study session to eight hours.
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=8)
     app.config["JWT_TOKEN_LOCATION"] = ["cookies"]
-    # False en HTTP local. Mettre JWT_COOKIE_SECURE=1 derrière HTTPS.
+    # Allow local HTTP. Set JWT_COOKIE_SECURE=1 when serving over HTTPS.
     app.config["JWT_COOKIE_SECURE"] = os.environ.get("JWT_COOKIE_SECURE", "0") == "1"
     app.config["JWT_COOKIE_SAMESITE"] = "Lax"
     app.config["JWT_COOKIE_CSRF_PROTECT"] = True
@@ -98,44 +86,43 @@ def create_app():
 
     with app.app_context():
         db.create_all()
-        # Les colonnes nouvelles d'abord : la requête des propriétaires
-        # lit toute la ligne, y compris must_change_password.
-        _colonne_mot_de_passe()
-        _colonne_commentaire_corrigee()
-        _un_seul_proprietaire()
+        # Apply column migrations before querying the owner records.
+        migrate_first_password()
+        migrate_comment_correction()
+        enforce_single_owner()
         seed_courses()
         db.session.commit()
 
     @jwt.token_in_blocklist_loader
     def token_revoked(_header, payload):
-        """Un ban, une déconnexion, ou un compte supprimé, invalide le cookie déjà émis."""
-        from internal.utils.presence import est_revoquee
+        """Reject tokens for revoked sessions, deleted accounts, and suspended accounts."""
+        from internal.utils.presence import is_session_revoked
 
         user = db.session.get(User, payload.get("sub"))
         if user is None or user.is_ban:
             return True
-        return est_revoquee(payload.get("jti"))
+        return is_session_revoked(payload.get("jti"))
 
     @app.before_request
-    def site_en_pause():
-        """Le propriétaire peut couper le site. Lui seul continue de passer."""
-        from internal.utils.site_gate import bloquer_si_suspendu
+    def check_site_pause():
+        """Allow only the owner to keep using the site while it is suspended."""
+        from internal.utils.site_gate import block_if_site_paused
 
-        return bloquer_si_suspendu()
-
-    @app.before_request
-    def mot_de_passe_a_choisir():
-        """À la première connexion, rien d'autre n'est ouvert que le choix du mot de passe."""
-        from internal.utils.access import forcer_mot_de_passe
-
-        return forcer_mot_de_passe()
+        return block_if_site_paused()
 
     @app.before_request
-    def espace_reserve():
-        """Un élève n'entre pas dans l'espace modération, administration ou propriétaire."""
-        from internal.utils.access import garde_espaces
+    def require_first_password():
+        """Require the first password change before opening the rest of the site."""
+        from internal.utils.access import enforce_first_password
 
-        return garde_espaces()
+        return enforce_first_password()
+
+    @app.before_request
+    def enforce_workspace_access():
+        """Keep students out of moderator, administrator, and owner areas."""
+        from internal.utils.access import check_workspace_access
+
+        return check_workspace_access()
 
     @jwt.unauthorized_loader
     def missing_token(reason):
@@ -164,7 +151,7 @@ def create_app():
         return jsonify({"error": "Compte suspendu ou indisponible"}), 401
 
     @app.context_processor
-    def apparence_active():
+    def active_appearance():
         from internal.utils.access import optional_user
         from internal.utils.appearance import account_theme
 
@@ -175,8 +162,8 @@ def create_app():
 
     @app.after_request
     def security_headers(response):
-        """En-têtes qui limitent le sniffing, l'intégration dans une iframe et les fuites."""
-        _noter_presence()
+        """Add response headers that limit sniffing, framing, and referrer disclosure."""
+        record_session_activity()
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "same-origin"
@@ -198,10 +185,9 @@ def create_app():
 
     @app.errorhandler(Exception)
     def unexpected(error):
-        # Les erreurs HTTP (404, 413...) ont déjà leur traitement.
-        # Celles du jeton aussi : Flask choisit le gestionnaire le plus précis.
+        # Flask prefers specific HTTP and JWT error handlers when available.
         if isinstance(error, JWTExtendedException):
-            # Filet de sécurité si le gestionnaire précis du jeton n'a pas répondu.
+            # Fallback for token errors without a more specific handler.
             if wants_html():
                 return redirect_to_login()
             if "csrf" in str(error).lower():
@@ -218,18 +204,18 @@ def create_app():
 
     @app.route("/")
     def root():
-        """L'adresse nue ouvre l'accueil."""
+        """Redirect the root URL to the home page."""
         return redirect("/accueil")
 
     @app.route("/accueil")
     def accueil():
-        """Page principale : choisir un cours, lire ou publier."""
+        """Show the main page for browsing, reading, and publishing sheets."""
         return render_template("index.html")
 
     @app.route("/upload/<matiere>/<classe>/<specialite>", methods=["POST"])
     @jwt_required()
     def upload_file(matiere, classe, specialite):
-        """Publie une fiche. L'auteur enregistré est le compte connecté."""
+        """Publish a sheet under the signed-in account."""
         user = db.session.get(User, get_jwt_identity())
         if user is None:
             return jsonify({"error": "Compte introuvable"}), 404
@@ -248,11 +234,7 @@ def create_app():
     @app.route("/download/<matiere>/<classe>/<specialite>/<file_id>", methods=["GET"])
     @jwt_required(optional=True)
     def download_file(matiere, classe, specialite, file_id):
-        """Envoie le fichier en téléchargement. La consultation reste ouverte sans compte.
-
-        Le nom d'origine est nettoyé, et le type annoncé est neutre, pour que le
-        navigateur n'exécute pas un document comme une page.
-        """
+        """Send the document as an attachment, available without signing in. Use a sanitized name and a neutral content type."""
         found, error = resolve_download(matiere, classe, specialite, file_id)
         if error:
             return error
@@ -293,14 +275,9 @@ def create_app():
     return app
 
 
-def _un_seul_proprietaire():
-    """Garde le propriétaire le plus ancien et interdit d'en créer un second.
-
-    L'index n'existe que pour SQLite, la base utilisée par le site.
-    La colonne du mot de passe est posée avant la lecture : une base
-    ancienne n'a pas encore must_change_password, et la requête la demande.
-    """
-    _colonne_mot_de_passe()
+def enforce_single_owner():
+    """Keep the oldest owner and prevent a second one. Run the required column migrations before querying the SQLite user table."""
+    migrate_first_password()
     proprietaires = (
         User.query.filter_by(role="owner")
         .order_by(User.created_at.asc(), User.id.asc())
@@ -319,8 +296,8 @@ def _un_seul_proprietaire():
     db.session.commit()
 
 
-def _colonne_commentaire_corrigee():
-    """Ajoute la colonne corrected aux bases déjà créées avant ce suivi."""
+def migrate_comment_correction():
+    """Add the corrected column to databases created before correction tracking."""
     if db.engine.url.get_backend_name() != "sqlite":
         return
     lignes = db.session.execute(text("PRAGMA table_info(comments)")).all()
@@ -332,12 +309,8 @@ def _colonne_commentaire_corrigee():
     db.session.commit()
 
 
-def _colonne_mot_de_passe():
-    """Ajoute le drapeau de premier mot de passe aux bases déjà créées.
-
-    Les comptes déjà là ne sont pas forcés : ils ont déjà un mot de passe en usage.
-    Les nouveaux comptes, eux, doivent le changer à la première connexion.
-    """
+def migrate_first_password():
+    """Add first-password tracking to older databases. Require a change for new accounts while leaving existing passwords usable."""
     if db.engine.url.get_backend_name() != "sqlite":
         return
     lignes = db.session.execute(text("PRAGMA table_info(users)")).all()
@@ -349,11 +322,11 @@ def _colonne_mot_de_passe():
     db.session.commit()
 
 
-def _noter_presence():
-    """Dernière activité de la session, si la requête a déjà vérifié un jeton."""
+def record_session_activity():
+    """Record activity after a request has verified its session token."""
     from flask_jwt_extended import get_jwt
 
-    from internal.utils.presence import toucher_presence
+    from internal.utils.presence import touch_session
 
     try:
         claims = get_jwt()
@@ -363,7 +336,7 @@ def _noter_presence():
     if not jti or request.endpoint in ("static", "auth.static"):
         return
     try:
-        toucher_presence(jti)
+        touch_session(jti)
     except Exception:
         app.logger.exception("Suivi de présence impossible")
 
@@ -372,5 +345,5 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    # debug reste désactivé : le débogueur Flask exposé sur le réseau est une porte d'entrée.
+    # Keep the network-facing development debugger disabled.
     app.run(host="0.0.0.0", port=8000, debug=False, use_reloader=False)

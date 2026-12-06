@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
   formulaire.addEventListener("change", function (event) {
     if (event.target.name === "theme") {
       document.documentElement.dataset.theme = event.target.value;
-      afficherStatut("statut-apparence", "", "");
+      showStatus("statut-apparence", "", "");
     }
   });
   formulaire.addEventListener("submit", async function (event) {
@@ -16,6 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
       window.location.assign(reponse.data.redirect);
       return;
     }
-    afficherStatut("statut-apparence", reponse.data.message || reponse.data.error || tr("Enregistrement impossible."), reponse.ok ? "ok" : "erreur");
+    showStatus("statut-apparence", reponse.data.message || reponse.data.error || tr("Enregistrement impossible."), reponse.ok ? "ok" : "erreur");
   });
 });

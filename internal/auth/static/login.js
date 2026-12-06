@@ -1,10 +1,10 @@
-/* Formulaire de connexion. Le mot de passe part en JSON, jamais dans l'adresse. */
+/* Submit credentials in a JSON body. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const config = lireJson("login-config") || { next: "/accueil" };
+  const config = readJson("login-config") || { next: "/accueil" };
   const formulaire = document.getElementById("form-login");
 
-  function ouvrirEspace(compte, retour) {
+  function openWorkspace(compte, retour) {
     if (compte.must_change_password) {
       window.location.assign("/auth/mot-de-passe?next=" + encodeURIComponent(config.next));
     } else if (compte.initial_setup) {
@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.addEventListener("compte-connu", function (event) {
     if (!event.detail) return;
-    ouvrirEspace(event.detail, destinationSure(event.detail.role, config.next));
+    openWorkspace(event.detail, safeDestination(event.detail.role, config.next));
   });
 
   formulaire.addEventListener("submit", function (event) {
@@ -35,10 +35,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(function (reponse) {
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Connexion impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Connexion impossible"), "erreur");
         return;
       }
-      ouvrirEspace(reponse.data, reponse.data.home || lienEspace(reponse.data.role));
+      openWorkspace(reponse.data, reponse.data.home || workspaceUrl(reponse.data.role));
     });
   });
 });

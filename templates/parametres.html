@@ -2,9 +2,11 @@
 {% block titre %}{{ tr("Choisir un thème") if premier_choix else tr("Paramètres") }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
   <div class="page-parametres">
-    <section class="intro">
+    <section class="intro intro-catalogue">
+      <div>
       <h1>{{ tr("Choisis ton thème") if premier_choix else tr("Paramètres") }}</h1>
       {% if premier_choix %}<p>{{ tr("Essaie les thèmes et garde celui qui te convient. Tu pourras le modifier dans les paramètres.") }}</p>{% endif %}
+      </div>
     </section>
     <section class="panneau panneau-apparence">
       <form method="post" action="{{ url_for('auth.changer_langue') }}" data-api-form>

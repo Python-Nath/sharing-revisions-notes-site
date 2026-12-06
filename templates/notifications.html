@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Messages") }}{% endblock %}
 {% block contenu %}
-  <h1>{{ tr("Messages") }}</h1>
+  <div class="flux-messages">
+  <header class="intro intro-catalogue"><h1>{{ tr("Messages") }}</h1></header>
   {% for message in messages.items %}
-    <article class="panneau"><small>{{ message.created_at.strftime('%d/%m/%Y %H:%M') }}</small>
+    <article class="panneau">
+      <time class="meta-message" datetime="{{ message.created_at.isoformat() }}">{{ message.created_at.strftime('%d/%m/%Y %H:%M') }}</time>
       <p class="texte-signalement">{{ tr(message.body) if message.kind == "storage" else message.body }}</p>
     </article>
-  {% else %}<p>{{ tr("Aucun message.") }}</p>{% endfor %}
-  {% if messages.has_prev %}<a href="?page={{ messages.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
-  {% if messages.has_next %}<a href="?page={{ messages.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+  {% else %}<p class="etat-vide">{{ tr("Aucun message.") }}</p>{% endfor %}
+  {% if messages.has_prev or messages.has_next %}
+  <div class="ligne-actions pagination">
+    {% if messages.has_prev %}<a class="bouton bouton-secondaire" href="?page={{ messages.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
+      {% if messages.has_next %}<a class="bouton bouton-secondaire" href="?page={{ messages.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+  </div>
+{% endif %}
+</div>
 {% endblock %}

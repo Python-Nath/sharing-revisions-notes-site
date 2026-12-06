@@ -1,4 +1,4 @@
-name: Exécutables Linux
+name: Linux executables
 on:
   push:
     tags: ['v*']
@@ -39,7 +39,7 @@ jobs:
           pattern: fiches-*
           path: release
           merge-multiple: true
-      - name: Publier après les vérifications
+      - name: Publish after verification
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

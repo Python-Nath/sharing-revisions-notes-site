@@ -1,9 +1,4 @@
-"""Réponses HTTP communes aux pages et à l'API.
-
-Les navigateurs reçoivent une page HTML. Les appels JavaScript, qui annoncent
-Accept: application/json, reçoivent du JSON. Ainsi une même erreur reste lisible
-des deux côtés.
-"""
+"""Shared HTTP helpers. HTML navigation and JSON API callers receive errors in their requested format."""
 
 from urllib.parse import quote
 
@@ -11,10 +6,10 @@ from flask import jsonify, redirect, render_template, request
 
 
 def wants_html():
-    """Vrai quand c'est une navigation de page, pas un appel de l'API."""
+    """Identify HTML navigation rather than an API request."""
     if request.method != "GET":
         return False
-    # Ces préfixes sont toujours des données, même si on les ouvre dans la barre d'adresse.
+    # These prefixes return data even when opened directly in the browser.
     if request.path.startswith(("/info", "/upload", "/download")):
         return False
     accept = request.headers.get("Accept", "")
@@ -22,14 +17,14 @@ def wants_html():
 
 
 def error_response(message, status):
-    """Erreur affichable : page simple, ou JSON pour le script de la page."""
+    """Return a readable HTML or JSON error response."""
     if wants_html():
         return render_template("erreur.html", message=message), status
     return jsonify({"error": message}), status
 
 
 def safe_next_url(value, default="/accueil"):
-    """N'accepte qu'un chemin interne. Bloque les redirections vers un autre site."""
+    """Accept only an internal path and prevent external redirects."""
     if not isinstance(value, str):
         return default
     if not value.startswith("/") or value.startswith("//"):
@@ -40,6 +35,6 @@ def safe_next_url(value, default="/accueil"):
 
 
 def redirect_to_login():
-    """Envoie vers la page de connexion en mémorisant la page demandée."""
+    """Redirect to login and remember the requested page."""
     target = safe_next_url(request.path, "/accueil")
     return redirect("/auth/login-page?next=" + quote(target, safe="/"))

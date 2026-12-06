@@ -1,6 +1,6 @@
-/* Graphiques dessinés ici, sans bibliothèque. Les largeurs partent de zéro puis s'animent. */
+/* Build charts directly in the DOM and animate values from zero. */
 
-function barreAnimee(etiquette, valeur, maximum, detail) {
+function renderBarChart(etiquette, valeur, maximum, detail) {
   const ligne = document.createElement("div");
   ligne.className = "ligne-graphique";
   const legende = document.createElement("p");
@@ -15,7 +15,7 @@ function barreAnimee(etiquette, valeur, maximum, detail) {
   return ligne;
 }
 
-function anneau(parts) {
+function renderRingChart(parts) {
   const bloc = document.createElement("div");
   bloc.className = "bloc-anneau";
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

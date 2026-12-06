@@ -1,45 +1,37 @@
-# Aperçu du site
+# Site screenshots
 
-Les captures ont été prises avec des comptes et des fiches de démonstration.
+These images show an example course and demonstration accounts.
 
-## Thèmes
+## Themes
 
-Le thème se change depuis **Paramètres → Apparence**. Les trois captures montrent le même cours.
+Choose a theme under **Settings → Appearance**.
 
-### Papier
+### Paper
 
-![Catalogue en thème Papier](apercu/theme-papier.jpg)
+![Catalog in the Paper theme](apercu/theme-papier.jpg)
 
 ### Azur
 
-![Catalogue en thème Azur](apercu/theme-azur.jpg)
+![Catalog in the Azur theme](apercu/theme-azur.jpg)
 
-### Nuit
+### Night
 
-![Catalogue en thème Nuit](apercu/theme-nuit.jpg)
+![Catalog in the Night theme](apercu/theme-nuit.jpg)
 
-## Espaces du site
+## Workspaces
 
-### Élève
+### Student
 
-Retrouve les fiches publiées et téléchargées dans **Mon espace**.
+![Student workspace with uploads and downloads](apercu/espace-eleve.jpg)
 
-![Espace élève avec les fiches publiées et téléchargées](apercu/espace-eleve.jpg)
+### Moderation
 
-### Modération
-
-Retrouve les fiches à modérer avec les filtres par cours et par recherche.
-
-![Espace de modération avec filtres et fiche de démonstration](apercu/espace-moderation.jpg)
+![Moderation catalog with course filters](apercu/espace-moderation.jpg)
 
 ### Administration
 
-Consulte les comptes, leurs rôles et leur état. Le tableau donne accès à la création et à la modification des comptes.
+![Account management table](apercu/espace-administration.jpg)
 
-![Tableau des comptes dans l’espace administration](apercu/espace-administration.jpg)
+### Owner
 
-### Propriétaire
-
-L’audit donne accès aux indicateurs du site et aux commandes de pilotage.
-
-![Tableau de bord du propriétaire](apercu/espace-proprietaire.jpg)
+![Owner audit and site controls](apercu/espace-proprietaire.jpg)

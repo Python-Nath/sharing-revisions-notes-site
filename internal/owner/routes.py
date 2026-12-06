@@ -1,8 +1,4 @@
-"""Audit du propriétaire : chiffres du site, sessions, et interruption du service.
-
-Les administrateurs ne voient pas cette page. Eux aussi sont coupés quand le
-site est suspendu.
-"""
+"""Owner-only audit, session information, and site-wide suspension controls."""
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_jwt_extended import jwt_required
@@ -30,7 +26,7 @@ def _owner_only():
 @owner_bp.route("/audit", methods=["GET"])
 @jwt_required()
 def audit_page():
-    """Page d'audit. Les chiffres sont aussi dans la réponse, pour le premier affichage."""
+    """Render the audit, with initial metrics embedded in the response."""
     user, error = _owner_only()
     if error:
         return error
@@ -45,7 +41,7 @@ def audit_page():
 @owner_bp.route("/audit.json", methods=["GET"])
 @jwt_required()
 def audit_json():
-    """Même relevé, pour actualiser la page sans la recharger."""
+    """Return the current report for refreshing the page without navigation."""
     _user, error = _owner_only()
     if error:
         return error
@@ -55,7 +51,7 @@ def audit_json():
 @owner_bp.route("/site", methods=["POST"])
 @jwt_required()
 def basculer_site():
-    """Suspend ou réactive le site. Le corps est {"suspendu": true|false}."""
+    """Pause or resume the site using the boolean value in the suspendu field."""
     user, error = _owner_only()
     if error:
         return error

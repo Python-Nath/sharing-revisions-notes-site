@@ -1,3 +1,3 @@
-# Tests de parcours
+# Tests
 
-Depuis la racine, lance `python tests/test_flows.py` avec les dépendances installées. La suite utilise une base SQLite temporaire.
+Run `venv/bin/python tests/test_flows.py` from the repository root. The suite uses a temporary SQLite database and exercises the application through its routes.

@@ -1,4 +1,4 @@
-"""Traductions locales de l’interface. Les contenus publiés restent intacts."""
+"""Local interface translations. Published content retains its original language."""
 
 import json
 from pathlib import Path

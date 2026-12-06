@@ -1,1 +1,1 @@
-"""Blueprint de la modération, préfixe /moderator."""
+"""Moderation blueprint at /moderator."""

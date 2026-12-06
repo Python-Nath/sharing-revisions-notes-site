@@ -1,3 +1,3 @@
-# Catalogue
+# Public catalog
 
-Routes publiques pour le catalogue des cours et la recherche de fiches.
+Courses, sheet search and the default ranking shown on the home page.

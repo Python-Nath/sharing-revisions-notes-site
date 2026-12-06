@@ -1,1 +1,1 @@
-"""Blueprint de connexion et de déconnexion, préfixe /auth."""
+"""Authentication blueprint at /auth."""

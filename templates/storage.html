@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Stockage") }}{% endblock %}
 {% block contenu %}
-<h1>{{ tr("Stockage") }}</h1>
+<header class="intro intro-catalogue">
+  <h1>{{ tr("Stockage") }}</h1>
+  <a class="bouton bouton-secondaire" href="{{ url_for('configuration.configure') }}">{{ tr("Configuration du site") }}</a>
+</header>
 <section class="panneau">
-  <p>{{ tr("Disque utilisé") }} {{ "%.1f"|format(used) }} %</p>
+  <h2 id="usage-disque">{{ tr("Disque utilisé") }}</h2>
+  <strong>{{ "%.1f"|format(used) }} %</strong>
+  <meter class="mesure-disque" min="0" max="100" low="{{ preferences.warning }}" high="{{ preferences.critical }}" optimum="0" value="{{ used }}" aria-labelledby="usage-disque"></meter>
   <p>{{ tr("Seuil d’avertissement (%)") }} {{ preferences.warning }} · {{ tr("Seuil de tri (%)") }} {{ preferences.critical }}</p>
-  <a href="{{ url_for('configuration.configure') }}">{{ tr("Configuration du site") }}</a>
 </section>
 {% if candidates is not none %}
 <section class="panneau">
   <h2>{{ tr("Fiches à examiner") }}</h2>
-  <div class="table-scroll"><table class="comptes">
+  <div class="table-scroll" role="region" aria-label="{{ tr('Fiches à examiner') }}" tabindex="0"><table class="comptes">
     <thead><tr><th>{{ tr("Titre") }}</th><th>{{ tr("Étoiles") }}</th><th>{{ tr("Téléchargements") }}</th><th>{{ tr("Taille") }}</th></tr></thead>
     <tbody>{% for sheet, stars, downloads in candidates %}
       <tr><td>{{ sheet.metadata_json.title }}</td><td>{{ stars }}</td><td>{{ downloads }}</td><td>{{ sheet.size }} {{ tr("octets") }}</td></tr>

@@ -1,12 +1,12 @@
-"""Catalogue public des cours et des fiches."""
+"""Public catalog of courses and sheets."""
 
 from flask import Blueprint, request
 
 from internal.database.model import Sheet
 from internal.utils.access import optional_user
-from internal.utils.catalogue import categories
-from internal.utils.etoiles import annoter
-from internal.utils.recherche import chercher_fiches
+from internal.utils.catalogue import categories, top_sheets
+from internal.utils.etoiles import annotate_stars
+from internal.utils.recherche import search_sheets
 from internal.utils.security import valid_category
 
 info_bp = Blueprint("info", __name__, url_prefix="/info")
@@ -36,10 +36,18 @@ def get_specialite(matiere, classe):
 
 @info_bp.get("/recherche")
 def recherche():
-    resultat, erreur = chercher_fiches(request.args, optional_user())
+    resultat, erreur = search_sheets(request.args, optional_user())
     if erreur:
         return {"error": erreur[0]}, erreur[1]
     return resultat, 200
+
+
+@info_bp.get("/top-sheets")
+def get_top_sheets():
+    """Return the default home ranking with the current account's star state."""
+    sheets = top_sheets()
+    annotate_stars(sheets, optional_user())
+    return {"metadata": sheets}
 
 
 @info_bp.get("/files/<matiere>/<classe>/<specialite>")
@@ -48,5 +56,5 @@ def get_files(matiere, classe, specialite):
         return {"error": "Cours introuvable"}, 404
     sheets = Sheet.query.filter_by(subject=matiere, school_class=classe, speciality=specialite).order_by(Sheet.id)
     metadata = [dict(sheet.metadata_json) for sheet in sheets]
-    annoter(metadata, optional_user())
+    annotate_stars(metadata, optional_user())
     return {"files": [item["id"] for item in metadata], "metadata": metadata}

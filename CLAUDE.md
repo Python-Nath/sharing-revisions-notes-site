@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for working in this repository. The product UI and the folder `documentation/` are in French. This file stays in English.
+Guidance for working in this repository. The product interface is localized. Documentation and technical comments use English. Existing route paths, translation keys and stored data contracts remain stable.
 
 ## Development Commands
 
@@ -17,7 +17,7 @@ There is no public signup. Administrators can create and edit student and modera
 
 Flask app. SQLite stores accounts, sessions, stars, comments, courses, sheet metadata and document bytes, issue reports, review decisions and suspension. Docker persists the database and local JWT key in one instance volume.
 
-`create_app()` creates tables, then adds missing columns, then enforces a single owner. Column migrations must run before any ORM read. `User` selects `must_change_password`. Querying users before `_colonne_mot_de_passe()` crashes on an old database.
+`create_app()` creates tables, then adds missing columns, then enforces a single owner. Column migrations must run before any ORM read. `User` selects `must_change_password`. Querying users before `migrate_first_password()` crashes on an old database.
 
 ### Blueprints
 
@@ -77,7 +77,7 @@ Deleting a sheet deletes its document, stars and comments in the same SQLite tra
 
 `User.must_change_password` defaults to true for new rows. Tests set it false in `creer_compte`. Old databases get the column via `ALTER TABLE` with default 0, so existing accounts are not forced.
 
-While the flag is true, `forcer_mot_de_passe()` allows only password change, login, logout, `/auth/me` and static files. HTML is redirected to `/auth/mot-de-passe`. JSON gets 403.
+While the flag is true, `enforce_first_password()` allows only password change, login, logout, `/auth/me` and static files. HTML is redirected to `/auth/mot-de-passe`. JSON gets 403.
 
 `POST /auth/mot-de-passe` requires the current password, a matching confirmation, at least 10 characters, at most 200, different from the current password and from the username. Wrong current password counts toward `LOGIN_MAX_ATTEMPTS`. The voluntary page is the same URL. The nav link is `Mot de passe`.
 
@@ -90,7 +90,7 @@ While the flag is true, `forcer_mot_de_passe()` allows only password change, log
 - JWT in HttpOnly cookies, `JWT_TOKEN_LOCATION = ["cookies"]`, CSRF on, SameSite Lax.
 - Access token lasts 8 hours.
 - `JWT_COOKIE_SECURE` is on only when the env var is `1`.
-- Revocation: missing user, `is_ban`, or an explicitly revoked presence row. Tokens issued before presence tracking have no row and stay valid until expiry. Bans are checked separately.
+- Revocation: missing user, `is_ban`, or an explicitly revoked presence row. Tokens without a tracked session are rejected. Bans are checked separately.
 - Login errors do not reveal whether the username exists. Attempts are counted per username for 10 minutes, not per IP.
 - Paths: `segment_ok`, `secure_filename`, resolved paths, `is_relative_to`, no symlinks. HTML, SVG and JavaScript uploads are rejected.
 - Responses that show user text use `textContent` or Jinja escaping. Do not introduce `innerHTML` for sheet or comment text.
@@ -116,7 +116,7 @@ Local secret file if `JWT_SECRET_KEY` is unset: `instance/jwt_secret`.
 
 ### Documentation folder
 
-`documentation/index.html` is a standalone browser file. It does not call this API and must not be registered as a Flask route. `precisions.js` is generated from the source. If you add a function, a column, a page or a CSS rule, extend the matching `documentation/donnees-*.js` entry and regenerate or extend `documentation/precisions.js` so the variable table and the ordered actions stay complete.
+`documentation/reference/` is the canonical English reference. Regenerate the source inventory with `python3 documentation/generer_reference.py`, then build the local and GitHub Pages viewers with `python3 documentation/build_viewer.py`. The viewer is standalone and does not call the Flask API.
 
 ### Tests
 

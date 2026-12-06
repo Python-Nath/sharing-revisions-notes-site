@@ -1,3 +1,3 @@
-# Propriétaire
+# Site owner
 
-Audit, configuration initiale, préférences globales, classement des fiches et demande de mise à jour.
+Global audit, setup preferences, disk usage and site-level controls.

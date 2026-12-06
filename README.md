@@ -1,48 +1,43 @@
 # Sharing Revisions Notes Site
 
-[![Tests Docker](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml/badge.svg)](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml)
-[![Étoiles GitHub](https://img.shields.io/github/stars/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/stargazers)
-[![Dernière version](https://img.shields.io/github/v/release/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/releases)
-[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](#développement)
+[![Docker tests](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml/badge.svg)](https://github.com/Python-Nath/sharing-revisions-notes-site/actions/workflows/test-docker.yml)
+[![GitHub stars](https://img.shields.io/github/stars/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/stargazers)
+[![Latest release](https://img.shields.io/github/v/release/Python-Nath/sharing-revisions-notes-site)](https://github.com/Python-Nath/sharing-revisions-notes-site/releases)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](#development)
 
-**Un site auto-hébergé pour publier, rechercher et partager des fiches de révision.**
+**A self-hosted site for publishing, finding and sharing revision notes.**
 
-[Installation Docker](#installer-docker-sur-le-serveur) · [Aperçu du site](docs/apercu.md) · [Documentation](https://python-nath.github.io/sharing-revisions-notes-site/) · [Exécutables Linux](#exécutables-linux)
+[Install with Docker](#install-docker-on-the-server) · [Screenshots](docs/apercu.md) · [Technical reference](documentation/reference/README.md) · [Linux executables](#linux-executables)
 
-![Catalogue des fiches en thème Azur](docs/apercu/theme-azur.jpg)
+![The revision catalog in the Azur theme](docs/apercu/theme-azur.jpg)
 
-## Fonctions
+## Features
 
-- Cours rangés en `matiere / classe / spécialité`.
-- Publication avec titre, description et fichier. L'auteur enregistré est le compte connecté.
-- Téléchargement ouvert sans compte. Le nom envoyé au navigateur est nettoyé.
-- Comptes : élève, modérateur, administrateur, et un seul propriétaire.
-- Étoiles, une par compte et par fiche. Le classement est sur l'audit du propriétaire.
-- Commentaires sur n'importe quelle fiche. Visibilité : tous les élèves, seulement l'équipe, ou les deux. Une seule personne suit un commentaire. Elle peut le retirer après avoir modifié la fiche.
-- Recherche de fiches (texte, auteur, étoiles minimum). Recherche de comptes pour le modérateur, l'admin et le propriétaire.
-- Audit du site pour le propriétaire, audit personnel limité aux fiches du compte.
-- Mot de passe à choisir à la première connexion, et modifiable ensuite depuis le menu.
-- Le propriétaire peut suspendre le site. Lui seul continue de passer.
-- Choix du thème à la première connexion et dans les paramètres. **Papier** reprend les couleurs historiques, **Azur** propose une palette claire et **Nuit** une palette sombre. Le choix suit le compte sur ses appareils.
-- Langue de l’interface dans **Paramètres → Langue**. Choisis **Français**, **English**, **Español**, **Deutsch** ou **Italiano**, puis enregistre. Le choix suit le compte et le navigateur le mémorise pour la page de connexion. Les menus, les formulaires, les aides, les messages d’erreur, les audits et les pages légales suivent la langue choisie. Les noms des cours prédéfinis sont traduits à l’écran, avec les mêmes identifiants. Les fiches, les commentaires et les signalements conservent leur texte d’origine.
+- Browse courses by subject, grade and specialization, or search by title, description, author and minimum stars.
+- On the home page, the first twelve notes are ranked by stars until a course or search is selected. Ties are sorted by title and ID.
+- Publish a file with a title and description. The signed-in account is recorded as its author. Public downloads use a sanitized filename.
+- Student, moderator and administrator accounts with a single site owner. First login requires changing the temporary password.
+- One star per account and sheet. Comments can reach students, staff or both. One handler can follow the comment and remove it after correcting the sheet.
+- Global audit for the owner and a personal audit for each account. The owner can pause the service and retain access.
+- Paper, Azur and Night themes. Choose a theme at first login or under Settings. Preferences follow the account.
+- The interface is available in French, English, Spanish, German and Italian. Menu labels, form help, errors, audits and course names are localized. Published notes, comments and reports retain their original text.
 
-## Modération et stockage
+## Moderation and storage
 
-- Les membres peuvent signaler un compte par son identifiant ou une fiche depuis son menu. L’équipe traite les signalements selon la hiérarchie des rôles et peut envoyer un avertissement, classer le dossier ou suspendre le compte. Depuis **Modération et messages**, elle peut également envoyer un message privé à un compte. Le destinataire le retrouve dans **Messages**.
-- Dès **70 %** de disque utilisé, le contrôle du serveur envoie une demande de ménage aux membres qui ont publié des fiches. Chaque épisode de saturation déclenche un seul envoi. À partir de **90 %**, **Audit → Stockage** présente les fiches les moins étoilées, puis les moins téléchargées.
-- Le propriétaire règle les seuils dans **Configuration du site**. Le classement aide à décider quelles fiches examiner. SQLite réutilise l’espace libéré à l’intérieur de sa base après suppression. Une maintenance SQLite distincte peut être nécessaire pour réduire la taille du fichier sur le disque.
+Members can report a note or an account. Authorized staff can warn users, resolve reports, suspend accounts and send private messages. Members read those messages under **Messages**.
+
+The storage check sends one cleanup message per publishing account when disk usage reaches **70%**. At **90%**, the owner can review the least-starred and least-downloaded files under **Audit → Storage**. These thresholds can be configured. Deleting a document frees space inside SQLite. Reducing the database file on disk may require separate maintenance.
 
 ## Architecture
 
-Flask sert les pages HTML et l’API. Une seule base SQLite, `instance/users.db`, conserve les comptes, les sessions, les cours, les fiches et leurs documents, les étoiles, les commentaires, les signalements avec leurs images, ainsi que l’état de suspension du site. Le seul dossier de données est `instance/`. Il conserve aussi la clé JWT locale quand le service ne la reçoit pas dans son environnement.
+Flask provides HTML views and JSON routes. A single SQLite database stores accounts, sessions, courses, notes and their files, stars, comments, reports and settings. The instance directory also stores the local JWT key unless it is provided through the environment.
 
-- `app.py` initialise Flask, la base et les protections de session.
-- `internal/database/` contient les modèles, le catalogue initial des cours et les outils de reprise.
-- `internal/auth/`, `internal/users/`, `internal/moderator/`, `internal/admin/`, `internal/owner/`, `internal/contact/` et `internal/fiches/` regroupent les fonctionnalités.
-- `templates/` et `static/` fournissent les pages, les scripts et le style.
-- [Notice d’installation et de migration](#installer-docker-sur-le-serveur) pour Docker et GitHub Actions.
+- [app.py](app.py) configures Flask, SQLite and session defenses.
+- [internal/](internal/README.md) contains routes, models, the starter course catalog and reusable services.
+- [templates/](templates/README.md) and [static/](static/README.md) contain views and browser assets.
+- [Technical reference](documentation/reference/README.md) covers Python definitions, HTML/Jinja, CSS, JavaScript and deployment scripts. The [source inventory](documentation/reference/inventaire.md) is generated from the current source tree.
 
-## Développement
+## Development
 
 ```sh
 python3 -m venv venv
@@ -51,31 +46,27 @@ venv/bin/python -m flask --app app creer-proprietaire
 venv/bin/python -m flask --app app run --port 8000
 ```
 
-Le catalogue des cours est créé au démarrage. Pour lancer les tests :
+The first startup creates the course catalog. Run the end-to-end flows and check the technical inventory.
 
 ```sh
 venv/bin/python tests/test_flows.py
 ```
 
-La documentation du projet se consulte aussi directement dans `documentation/index.html`.
+```sh
+python3 documentation/generer_reference.py --check
+```
 
-## Gestion des comptes
+## Manage accounts and reports
 
-Ouvre **Administration → Comptes → Créer un compte** pour saisir le nom, le prénom, l’identifiant et un mot de passe provisoire. Dans le tableau, **Modifier le compte** permet de corriger l’identité et de réinitialiser le mot de passe. La réinitialisation ferme les sessions suivies et impose un changement de mot de passe à la connexion suivante.
+Open **Administration → Accounts → Create account** to enter a name, username and temporary password. Use **Change role** in the account table, choose the new role and save. Use **Edit account** to correct identity details or reset a password. A reset revokes tracked sessions and requires a new password at the next login. Administrators manage students and moderators. The owner can also manage administrators.
 
-Les administrateurs gèrent les élèves et les modérateurs. Le propriétaire gère également les administrateurs. Chaque compte peut changer son propre mot de passe depuis son menu.
+**Report an issue** accepts a title, message, priority from 1 to 5 and an optional PNG, JPEG or WebP screenshot up to 5 MB. SQLite stores reports and attachments. Only the owner can open the private technical reports and screenshots.
 
-Dans le tableau des comptes, ouvre **Changer le rôle**, choisis le nouveau rôle, puis clique sur **Enregistrer**. Sur les navigateurs compatibles, la liste reprend les couleurs du thème et met en évidence le rôle sélectionné. Le sélecteur reste utilisable au clavier et conserve l’affichage natif sur les autres navigateurs.
+## Install Docker on the server
 
-## Signalements
+On Debian or Ubuntu, use the official Docker APT repository. Review the instructions for your distribution if the server already has Docker packages installed. [Debian guide](https://docs.docker.com/engine/install/debian/) · [Ubuntu guide](https://docs.docker.com/engine/install/ubuntu/)
 
-**Signaler un problème** est accessible aux comptes connectés. Le formulaire demande un titre, un texte et une priorité de 1 à 5. Il accepte une capture facultative PNG, JPEG ou WebP de 5 Mo maximum. Les signalements et leurs images sont stockés en SQLite. Le propriétaire les consulte depuis **Signalements** dans son menu.
-
-### Installer Docker sur le serveur
-
-Sur un serveur Debian ou Ubuntu, installe Docker Engine et le plugin Compose depuis le dépôt APT officiel. Si une ancienne installation est déjà présente, consulte la liste des paquets incompatibles dans le guide de ta distribution avant de modifier les paquets du serveur. [Guide Debian](https://docs.docker.com/engine/install/debian/) · [Guide Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
-
-Enregistre le dépôt officiel avec les commandes suivantes. Le premier bloc s’arrête si le système n’est pas Debian ou Ubuntu.
+Add the official repository. The command block stops on distributions other than Debian and Ubuntu.
 
 ```sh
 (
@@ -84,7 +75,7 @@ Enregistre le dépôt officiel avec les commandes suivantes. Le premier bloc s�
   case "$ID" in
     debian) distribution=debian; version=${VERSION_CODENAME:?} ;;
     ubuntu) distribution=ubuntu; version=${UBUNTU_CODENAME:-${VERSION_CODENAME:?}} ;;
-    *) echo "Utilise le guide Docker de ta distribution." >&2; exit 1 ;;
+    *) echo "Use the Docker installation guide for your distribution." >&2; exit 1 ;;
   esac
 
   sudo apt update
@@ -101,7 +92,7 @@ Enregistre le dépôt officiel avec les commandes suivantes. Le premier bloc s�
 )
 ```
 
-Une fois ce bloc terminé avec succès, installe les paquets, démarre Docker et vérifie aussi la disponibilité de Compose.
+Install Docker Engine and its Compose plugin, start the service and verify the installation.
 
 ```sh
 sudo apt update
@@ -111,11 +102,7 @@ sudo docker run --rm hello-world
 sudo docker compose version
 ```
 
-Les commandes de démarrage ci-dessous supposent que le compte de l’opérateur a déjà accès à Docker. Pour une installation manuelle avec un compte administrateur, tu peux les préfixer avec `sudo`. L’exécution via GitHub Actions utilise le compte de déploiement configuré sur le serveur.
-
-### Installer et démarrer le site
-
-Pour un site existant, commence par [Reprendre un ancien site](#reprendre-un-ancien-site). Pour une installation neuve, depuis le compte serveur qui peut utiliser Docker et lire le dépôt GitHub :
+Run the following commands as a server account with access to Docker and the GitHub repository. For an existing installation, start with [Migrating an older site](#migrating-an-older-site).
 
 ```sh
 git clone git@github.com:Python-Nath/sharing-revisions-notes-site.git
@@ -125,78 +112,68 @@ docker compose exec site flask --app app creer-proprietaire
 curl -fsS -o /dev/null http://127.0.0.1:8000/accueil
 ```
 
-La commande de création du propriétaire demande le mot de passe en saisie masquée. Utilise un mot de passe provisoire. À sa première connexion, le propriétaire choisit son mot de passe définitif, puis configure le thème et la langue par défaut, les seuils de disque et jusqu’à 20 premiers comptes. D’autres comptes peuvent être créés ensuite depuis Administration.
+The owner setup command prompts for a temporary password with hidden input. At first login, the owner sets a permanent password, chooses the default theme and language, configures disk thresholds and can create up to twenty initial accounts. Additional accounts can be created from Administration.
 
-Le script construit et teste l’image avant de démarrer le site. Il installe ensuite un minuteur systemd qui vérifie GitHub après le démarrage du serveur, puis toutes les minutes. Le compte du service doit pouvoir faire un `git fetch` sans interaction, y compris si le dépôt utilise SSH. Les données restent dans le volume Docker `instance`.
+Installation builds and tests the image, starts the service and installs a systemd timer. The timer checks for new commits every minute. The service account needs non-interactive Git access. The Compose volume named `instance` keeps the database and local JWT key when the container is replaced.
 
-### Mises à jour
+### Updates
 
-Quand le minuteur détecte un nouveau commit sur `main`, il construit et teste son image avant de remplacer le conteneur. S’il ne démarre pas correctement, le script rétablit l’image précédente. Depuis **Audit du site → Pilotage → Forcer la mise à jour**, le propriétaire peut demander une reconstruction sans cache et un redémarrage, même si le commit est le même. La demande est traitée au prochain passage du minuteur et reste en attente si le déploiement échoue.
+The timer builds and tests new commits on `main` before replacing the container. If startup fails, it attempts to restore the previous image. The owner can request a rebuild without the build cache from **Site audit → Controls → Force update**, even when the revision is unchanged. The request remains pending if deployment fails.
 
 ```sh
 systemctl status fiches-revisions-update.timer
 journalctl -u fiches-revisions-update.service -n 50
 ```
 
-L’image est mise à jour à partir de GitHub. Les scripts et la configuration installés sur l’hôte restent sous le contrôle de l’opérateur. Pour actualiser ces fichiers, récupère la version de confiance dans le dossier du serveur, puis relance `sh init-server.sh`.
+The timer updates the image. Host scripts and configuration remain in the operator’s checkout. To update those files, obtain the trusted revision and run `sh init-server.sh` again.
 
-### Déploiement manuel depuis GitHub (facultatif)
+### Optional deployment from GitHub Actions
 
-Le [workflow Docker](.github/workflows/docker.yml) reçoit uniquement le SHA. Il se connecte au serveur par SSH. Le serveur vérifie que le commit appartient à la branche GitHub `main` récupérée sur le serveur, construit son image et lance les tests avant de remplacer le conteneur.
-
-Crée une clé de déploiement dédiée. Dans `authorized_keys` du compte de déploiement, configure sa clé publique avec une commande forcée, en adaptant les deux chemins au serveur :
+The [Docker deployment workflow](.github/workflows/docker.yml) takes a full commit SHA. It connects over SSH, and the server verifies that the commit belongs to its fetched `origin/main` before it builds and tests an image. Install a dedicated deploy key with an SSH forced command such as the following. Substitute the host checkout paths and public key.
 
 ```text
 restrict,command="sh /chemin/de/confiance/deploy/ssh-deploiement.sh /chemin/du/depot-git-serveur" ssh-ed25519 CLE_PUBLIQUE
 ```
 
-Dans l’environnement GitHub Actions `production`, configure `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. La dernière valeur est l’entrée `known_hosts` du serveur obtenue depuis une source de confiance. Récupère la branche GitHub sur le serveur avec `git fetch origin main` (dans un clone configuré pour suivre `origin/main`). Lance ensuite **Déploiement Docker du site** sur `main` avec le SHA complet du commit. Pour un déploiement depuis le serveur, utilise `sh deploy/deployer-revision.sh /chemin/du/depot-git-serveur SHA_COMPLET`. Le workflow **Tests Docker** construit l’image et vérifie les parcours sur GitHub.
+Set `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` in the GitHub Actions `production` environment. Obtain the host fingerprint from a trusted source. Fetch main in the server checkout, then dispatch the workflow on `main`. On the server, the same deployment can be invoked with `sh deploy/deployer-revision.sh /path/to/checkout FULL_SHA`.
 
-Compose monte un seul volume nommé `instance` dans le dossier `/app/instance`. La base et la clé de session locale y sont conservées lors du remplacement du conteneur. Le port est accessible en local sur `127.0.0.1:8000`. Utilise un proxy HTTPS pour l’accès distant et active `JWT_COOKIE_SECURE=1` derrière celui-ci. Si l’ancien service utilise déjà le port, teste Docker avec un autre `SITE_PORT` avant la bascule. Migre la base et les fichiers existants depuis une sauvegarde cohérente avant de mettre le nouveau service en production. La sauvegarde des volumes et la bascule restent à la charge de l’opérateur.
+Compose mounts `instance` at `/app/instance` and exposes the website at `127.0.0.1:8000`. Use a reverse proxy for HTTPS and set `JWT_COOKIE_SECURE=1` behind it. If port 8000 is occupied, set another `SITE_PORT` while preparing the cutover. Use [deploy/nginx.conf](deploy/nginx.conf) as a local proxy example. Successfully validated images carry the full SHA, and the default image tag points to the latest successful deployment.
 
-Chaque image validée porte le SHA complet du commit. Le tag par défaut de Compose suit le dernier déploiement réussi. Le fichier `deploy/nginx.conf` sert d’exemple de configuration pour le proxy local.
+### Migrating an older site
 
-
-### Reprendre un ancien site
-
-1. Sur le serveur, arrête les écritures sur l’ancien site. Prépare une copie de sauvegarde cohérente hors du nouveau dépôt. Elle contient `instance/users.db` (ou la base personnalisée, copiée sous ce nom), `matiere/`, `uploads/` et, s’ils existent, `instance/site_status.json` et `contact_message/`. Le compte du conteneur, UID 10001, doit pouvoir lire les fichiers de la sauvegarde.
-2. Clone le dépôt récent dans un nouveau dossier et construis l’image. Avec un volume Docker neuf et le service arrêté, lance ces commandes depuis ce dossier. Remplace la valeur de `ancienne_copie` par le chemin absolu de la sauvegarde.
+1. Stop writes on the old site. Prepare a consistent backup containing `instance/users.db`, `matiere/`, `uploads/`, and, if present, `instance/site_status.json` and `contact_message/`. If you use a custom database name, save its copy as `instance/users.db`. The container user, UID 10001, needs read access to the backup.
+2. Clone the repository into a new directory. Run the commands below with a fresh Docker volume and the service stopped. Set `legacy_backup` to the absolute path of the backup.
 
 ```sh
-ancienne_copie=/chemin/absolu/vers/sauvegarde
+legacy_backup=/absolute/path/to/backup
 docker build --tag sharing-revisions-notes-site-local:initial .
-docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
+docker compose run --rm --no-deps -v "$legacy_backup:/ancien:ro" site \
   python -m internal.database.restore_legacy /ancien/instance/users.db /app/instance/users.db
-docker compose run --rm --no-deps -v "$ancienne_copie:/ancien:ro" site \
+docker compose run --rm --no-deps -v "$legacy_backup:/ancien:ro" site \
   flask --app app importer-ancien-site /ancien
 docker compose up -d --wait --pull never
 docker compose ps
 ```
 
-3. Vérifie la connexion avec un compte existant, ouvre une ancienne fiche et télécharge son document. Vérifie aussi les commentaires et l’audit. Les sessions peuvent demander une nouvelle connexion si une nouvelle clé JWT a été générée. Avec le port 8000 déjà pris, utilise un port temporaire dans `.env`, par exemple `SITE_PORT=8001`, avant de changer la cible du proxy. Une fois la reprise vérifiée, lance `sh init-server.sh` pour activer aussi les mises à jour automatiques.
+3. Sign in with an existing user and test an older note, its attachment, comments and audit. A new JWT key can require users to sign in again. If both services need to run during the switch, set `SITE_PORT=8001` in the new service’s `.env` and update the proxy after verifying the migration. Enable updates with `sh init-server.sh`.
 
-La restauration refuse d’écraser une base. Si l’import signale un document manquant ou des métadonnées invalides, corrige une copie de la sauvegarde et relance uniquement la commande d’import. L’import conserve les sources et ignore les fiches déjà reprises.
+Database restoration refuses to overwrite an existing database. If the import reports an invalid document or metadata, fix a copy of the backup and rerun the import. The importer leaves the source files untouched and skips sheets it has already imported.
 
-### Sauvegarde et retour en arrière
+### Backup and rollback
 
-Conserve une copie du dossier de données du volume Docker pendant un arrêt du service ou utilise l’API de sauvegarde SQLite. Garde aussi la version Docker déployée et la configuration du proxy. Pour revenir à l’installation précédente après une migration, repointe le proxy vers l’ancien service et redémarre celui-ci à partir de ses données sauvegardées. Les écritures effectuées dans le nouveau service après la bascule nécessitent une reprise séparée.
+Back up the instance data while the service is stopped, or use the SQLite backup API. Keep the deployed image and proxy configuration. To roll back a migration, restore the proxy target and restart the earlier service with its saved data. Preserve any writes that happened after the cutover separately.
 
+## Security
 
-## Sécurité
+Account changes are protected by role checks and CSRF. Password changes revoke other tracked sessions, and a suspended account must sign in again after reactivation. Failed login attempts are counted in SQLite across server workers for ten minutes. Report security issues privately to the maintainer.
 
-Les modifications de comptes sont protégées par le contrôle des rôles et un jeton CSRF.
-Après un changement de mot de passe, les autres sessions du compte sont fermées. Une
-suspension révoque toutes les sessions, même si le compte est réactivé par la suite.
-Les échecs de connexion sont comptés dans SQLite sur dix minutes, entre tous les workers.
-Pour signaler une vulnérabilité, contacte le mainteneur en privé avant toute publication.
+## Linux executables
 
-## Exécutables Linux
-
-Les [releases GitHub](https://github.com/Python-Nath/sharing-revisions-notes-site/releases) peuvent fournir deux distributions autonomes Linux x86-64, générées avec PyInstaller et Nuitka. Décompresse l’archive choisie, puis exécute :
+[GitHub releases](https://github.com/Python-Nath/sharing-revisions-notes-site/releases) can include standalone Linux x86-64 builds from PyInstaller and Nuitka. Extract the chosen archive and run the executable.
 
 ```sh
 ./fiches-pyinstaller-linux-x86_64 --data-dir ./instance creer-proprietaire
 ./fiches-pyinstaller-linux-x86_64 --data-dir ./instance --port 8000
 ```
 
-Le mot de passe provisoire est demandé dans le terminal. Termine la configuration à la première connexion. Pour surveiller le disque hors de Docker, planifie la commande `verifier-stockage` du binaire via ton ordonnanceur. Les fichiers de compilation et leurs vérifications sont décrits dans [packaging/](packaging/README.md).
+The owner’s temporary password is requested in the terminal. Complete setup after signing in. Outside Docker, schedule the executable’s `verifier-stockage` command to check disk usage. [Build and verification details](documentation/reference/scripts.md).

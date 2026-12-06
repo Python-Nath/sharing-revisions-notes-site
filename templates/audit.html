@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="intro" id="zone-pilotage">
-    <h1>{{ tr("Audit du site") }}</h1>
-    <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. {{ tr("Ce relevé est réservé au propriétaire.") }}</p>
-    <p id="etat-site" class="note"></p>
+  <section class="intro intro-catalogue" id="zone-pilotage">
+    <div>
+      <h1>{{ tr("Audit du site") }}</h1>
+      <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. {{ tr("Ce relevé est réservé au propriétaire.") }}</p>
+      <p id="etat-site" class="note"></p>
+    </div>
     <details class="menu-liste">
       <summary>{{ tr("Pilotage") }}</summary>
       <div class="menu-panneau">

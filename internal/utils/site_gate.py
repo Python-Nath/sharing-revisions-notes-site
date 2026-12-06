@@ -1,9 +1,4 @@
-"""Interrupteur du site, réservé au propriétaire.
-
-L’état de suspension est enregistré dans SQLite.
-Tant que le site est suspendu, seul le propriétaire passe. La connexion reste
-ouverte pour qu'il puisse revenir réactiver.
-"""
+"""Owner-controlled site suspension stored in SQLite. Login remains available so the owner can resume the site."""
 
 from datetime import datetime, timezone
 
@@ -64,10 +59,7 @@ def _date_lisible(iso):
 
 
 def _est_proprietaire():
-    """Vrai si le cookie courant est un propriétaire non suspendu.
-
-    Une erreur de jeton ne bloque pas la requête : l'appelant décide ensuite.
-    """
+    """Check for an active owner session and leave error handling to the caller."""
     from flask_jwt_extended import get_jwt, verify_jwt_in_request
 
     from internal.database.model import User, db
@@ -84,8 +76,8 @@ def _est_proprietaire():
     return user is not None and user.role == "owner" and not user.is_ban
 
 
-def bloquer_si_suspendu():
-    """Réponse 503 si le site est en pause, sinon None pour laisser passer."""
+def block_if_site_paused():
+    """Return Service Unavailable while the site is paused, otherwise let the request through."""
     etat = lire_etat()
     if not etat["suspended"]:
         return None

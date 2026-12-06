@@ -1,4 +1,4 @@
-"""Accès au modèle User et à l'objet SQLAlchemy partagé."""
+"""Shared SQLAlchemy instance and account models."""
 
 from internal.database.model import User, db
 

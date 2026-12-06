@@ -21,5 +21,5 @@ case "${1:-}" in
           --include-module=sqlalchemy.dialects.sqlite.pysqlite --include-module=PIL.PngImagePlugin \
           --include-module=PIL.JpegImagePlugin --include-module=PIL.WebPImagePlugin packaging/launcher.py
         ;;
-    *) echo "Usage : sh packaging/build.sh pyinstaller|nuitka" >&2; exit 2 ;;
+    *) echo "Usage: sh packaging/build.sh pyinstaller|nuitka" >&2; exit 2 ;;
 esac

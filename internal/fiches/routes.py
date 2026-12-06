@@ -1,8 +1,4 @@
-"""Étoile et commentaires d'une fiche.
-
-Ces adresses exigent un compte. Le cookie CSRF est contrôlé par le jeton
-pour toute requête qui modifie quelque chose.
-"""
+"""Routes for sheet stars and comments. Session authentication and CSRF protect writes."""
 
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
@@ -35,7 +31,7 @@ def _reponse(resultat, erreur, code=200):
 @fiches_bp.route("/<file_id>/etoile", methods=["POST"])
 @jwt_required()
 def etoile(file_id):
-    """Pose l'étoile de ce compte, ou la retire si elle était déjà posée."""
+    """Add a star for this account or remove its existing star."""
     user, error = _connecte()
     if error:
         return error
@@ -48,7 +44,7 @@ def etoile(file_id):
 @fiches_bp.route("/<file_id>/commentaires", methods=["GET"])
 @jwt_required()
 def commentaires(file_id):
-    """Commentaires de cette fiche que le compte a le droit de lire."""
+    """List comments on this sheet that the account is permitted to read."""
     user, error = _connecte()
     if error:
         return error
@@ -61,7 +57,7 @@ def commentaires(file_id):
 @fiches_bp.route("/<file_id>/commentaires", methods=["POST"])
 @jwt_required()
 def ajouter_commentaire(file_id):
-    """Publie un commentaire. Le corps est {"texte", "audience"}."""
+    """Create a comment from its text and audience."""
     user, error = _connecte()
     if error:
         return error
@@ -80,7 +76,7 @@ def ajouter_commentaire(file_id):
 @fiches_bp.route("/<file_id>/commentaires/<comment_id>/prendre", methods=["POST"])
 @jwt_required()
 def prendre_commentaire(file_id, comment_id):
-    """Le premier membre de l'équipe qui appelle cette adresse s'en charge."""
+    """Assign the comment to the first authorized caller that claims it."""
     user, error = _connecte()
     if error:
         return error
@@ -93,7 +89,7 @@ def prendre_commentaire(file_id, comment_id):
 @fiches_bp.route("/<file_id>/commentaires/<comment_id>/valider", methods=["POST"])
 @jwt_required()
 def valider_commentaire(file_id, comment_id):
-    """Marque le commentaire comme traité. Réservé à celui qui s'en charge."""
+    """Mark a comment resolved if the caller is allowed to validate it."""
     user, error = _connecte()
     if error:
         return error
@@ -106,7 +102,7 @@ def valider_commentaire(file_id, comment_id):
 @fiches_bp.route("/<file_id>/commentaires/<comment_id>", methods=["DELETE"])
 @jwt_required()
 def retirer_commentaire(file_id, comment_id):
-    """Retire un commentaire suivi, après une modification de la fiche par le même compte."""
+    """Remove a claimed comment after its handler updates the sheet."""
     user, error = _connecte()
     if error:
         return error

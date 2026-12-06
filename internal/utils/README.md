@@ -1,3 +1,3 @@
-# Services partagés
+# Shared services
 
-Contrôles d’accès, traitement des fiches, traductions, audit, stockage et mises à jour.
+Access checks, sessions, catalog, files, search, comments, audit, translations and site settings.

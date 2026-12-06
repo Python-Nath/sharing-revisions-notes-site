@@ -1,10 +1,10 @@
-name: Déploiement Docker du site
+name: Docker deployment
 
 on:
   workflow_dispatch:
     inputs:
       revision:
-        description: SHA complet du commit publié sur main
+        description: Full SHA of the commit published on main
         required: true
         type: string
 
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Déployer le commit
+      - name: Deploy the commit
         shell: bash
         env:
           REVISION: ${{ inputs.revision }}

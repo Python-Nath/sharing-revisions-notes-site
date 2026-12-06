@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Mon espace") }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="intro">
-    <h1>{{ tr("Mon espace") }}</h1>
-    <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. {{ tr("Voici tes fiches.") }}</p>
+  <section class="intro intro-catalogue">
+    <div>
+      <h1>{{ tr("Mon espace") }}</h1>
+      <p>{{ tr("Bonjour") }} {{ profil.name }} {{ profil.surname }}. {{ tr("Voici tes fiches.") }}</p>
+    </div>
     <details class="menu-liste">
       <summary>{{ tr("Mon menu") }}</summary>
       <div class="menu-panneau">

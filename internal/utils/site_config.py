@@ -1,4 +1,4 @@
-"""Configuration globale et surveillance du volume de données."""
+"""Site settings and monitoring of the data volume."""
 
 import shutil
 from collections import Counter
@@ -35,7 +35,7 @@ def usage_percent():
 
 
 def check_storage():
-    """Crée une notification par auteur et par épisode de saturation."""
+    """Send one notification per author for each storage pressure episode."""
     used = usage_percent()
     db.session.execute(text("BEGIN IMMEDIATE"))
     warning = preferences()["warning"]
@@ -62,7 +62,7 @@ def counted_download(sheet_id):
 
 
 def cleanup_candidates():
-    """Trie les fiches selon leurs étoiles, puis leurs téléchargements observés."""
+    """Order sheets by observed star and download counts."""
     stars = dict(db.session.query(Star.file_id, db.func.count()).group_by(Star.file_id))
     downloads = dict(db.session.query(SheetDownload.sheet_id, SheetDownload.total))
     historical = Counter(

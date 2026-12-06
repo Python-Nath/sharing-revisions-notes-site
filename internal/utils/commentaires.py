@@ -1,24 +1,11 @@
-"""Commentaires sur une fiche.
-
-Trois visibilités :
-- auteur : tous les comptes élèves, et l'auteur du commentaire
-- equipe : l'auteur du commentaire, les modérateurs, les admins, le propriétaire
-- les_deux : les élèves et l'équipe
-
-N'importe quel compte connecté peut commenter n'importe quelle fiche.
-
-La prise en charge est unique. L'auteur de la fiche, un modérateur,
-un administrateur ou le propriétaire peut suivre le commentaire.
-Après avoir enregistré une modification de la fiche, cette personne
-peut le retirer. Tant que le responsable est actif, lui seul valide.
-"""
+"""Sheet comments, audience checks, exclusive claims, and resolution. A handler can remove a comment after saving a correction to the sheet. Audience keys are shared with the stored data and API."""
 
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import update
 
 from internal.database.model import Comment, User, db
-from internal.utils.catalogue import trouver_fiche
+from internal.utils.catalogue import find_sheet
 from internal.utils.presence import _iso
 from internal.utils.security import clean_text, is_uuid
 
@@ -44,11 +31,7 @@ def _auteur_fiche(meta):
 
 
 def peut_voir(user, comment, auteur_fiche):
-    """Vrai si ce compte a le droit de lire ce commentaire.
-
-    « auteur » vise tous les élèves, pas seulement l'auteur de la fiche.
-    L'équipe ne les voit que si le commentaire est aussi adressé à elle.
-    """
+    """Check whether this account can read the comment. The auteur audience includes all students."""
     if user is None or user.is_ban:
         return False
     if user.id == comment.author_id:
@@ -61,7 +44,7 @@ def peut_voir(user, comment, auteur_fiche):
 
 
 def _peut_suivre(user, auteur_fiche):
-    """L'auteur de la fiche, ou un membre de l'équipe, peut suivre un commentaire."""
+    """Allow the sheet author or a staff member to claim a comment."""
     if user is None or user.is_ban:
         return False
     if user.username == auteur_fiche:
@@ -90,7 +73,7 @@ def peut_prendre(user, comment, auteur_fiche):
 
 
 def peut_retirer(user, comment, auteur_fiche):
-    """Vrai si cette personne suit le commentaire et a modifié la fiche ensuite."""
+    """Check whether the handler has edited the sheet after taking the comment."""
     return (
         _peut_suivre(user, auteur_fiche)
         and peut_voir(user, comment, auteur_fiche)
@@ -101,7 +84,7 @@ def peut_retirer(user, comment, auteur_fiche):
 
 
 def peut_valider(user, comment, auteur_fiche):
-    """Seul le responsable valide. Le propriétaire reprend si ce responsable n'existe plus."""
+    """Allow the handler to validate or the owner to take over if the handler is unavailable."""
     if comment.status != "pris" or not comment.handler_id or not _equipe(user):
         return False
     if not peut_voir(user, comment, auteur_fiche):
@@ -134,7 +117,7 @@ def _presenter(comment, user, auteur_fiche):
 
 
 def lister(user, file_id):
-    meta = trouver_fiche(file_id)
+    meta = find_sheet(file_id)
     if meta is None:
         return None, ("Fiche introuvable", 404)
     auteur_fiche = _auteur_fiche(meta)
@@ -152,7 +135,7 @@ def lister(user, file_id):
 
 
 def publier(user, file_id, body, audience):
-    meta = trouver_fiche(file_id)
+    meta = find_sheet(file_id)
     if meta is None:
         return None, ("Fiche introuvable", 404)
     if audience not in AUDIENCES:
@@ -190,10 +173,10 @@ def publier(user, file_id, body, audience):
 
 
 def prendre(user, file_id, comment_id):
-    """Réserve le commentaire. Une seule réservation peut réussir."""
+    """Claim a comment so only one assignment can succeed."""
     if not is_uuid(comment_id):
         return None, ("Commentaire introuvable", 404)
-    meta = trouver_fiche(file_id)
+    meta = find_sheet(file_id)
     if meta is None:
         return None, ("Fiche introuvable", 404)
     comment = db.session.get(Comment, comment_id)
@@ -228,7 +211,7 @@ def prendre(user, file_id, comment_id):
 def valider(user, file_id, comment_id):
     if not is_uuid(comment_id):
         return None, ("Commentaire introuvable", 404)
-    meta = trouver_fiche(file_id)
+    meta = find_sheet(file_id)
     if meta is None:
         return None, ("Fiche introuvable", 404)
     comment = db.session.get(Comment, comment_id)
@@ -240,7 +223,7 @@ def valider(user, file_id, comment_id):
             return None, ("Ce commentaire est déjà validé.", 409)
         return None, ("Seul le responsable de ce commentaire peut le valider.", 403)
 
-    # On revérifie en base : le responsable ne doit pas avoir changé entre-temps.
+    # Recheck in the database in case the comment handler changed.
     valeurs = {"status": "valide", "updated_at": _maintenant()}
     filtre = (
         update(Comment)
@@ -269,10 +252,10 @@ def valider(user, file_id, comment_id):
 
 
 def retirer(user, file_id, comment_id):
-    """Retire le commentaire suivi, une fois la fiche modifiée par le même compte."""
+    """Remove a claimed comment after its handler edits the sheet."""
     if not is_uuid(comment_id):
         return None, ("Commentaire introuvable", 404)
-    meta = trouver_fiche(file_id)
+    meta = find_sheet(file_id)
     if meta is None:
         return None, ("Fiche introuvable", 404)
     comment = db.session.get(Comment, comment_id)

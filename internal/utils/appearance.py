@@ -1,4 +1,4 @@
-"""Palette et préférence d’apparence du compte."""
+"""Theme palettes and account appearance preferences."""
 
 from internal.database.model import Appearance, db
 

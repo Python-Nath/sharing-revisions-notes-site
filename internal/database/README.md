@@ -1,3 +1,3 @@
-# Base SQLite
+# Database
 
-Modèles, catalogue initial et reprise des anciennes installations. Les données en cours d’utilisation sont dans le volume `instance`.
+SQLite models, course defaults and tools for restoring and migrating an existing installation.

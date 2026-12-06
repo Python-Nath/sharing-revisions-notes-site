@@ -1,1 +1,1 @@
-"""Blueprint de l'espace élève, préfixe /users."""
+"""Student workspace blueprint at /users."""

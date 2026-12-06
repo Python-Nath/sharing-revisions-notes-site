@@ -1,8 +1,8 @@
 <section class="panneau panneau-resultats" aria-labelledby="titre-resultats">
-  <h2 id="titre-resultats">{{ tr("Fiches disponibles") }}</h2>
+  <h2 id="titre-resultats">{{ tr("Fiches les plus étoilées") if show_top else tr("Fiches disponibles") }}</h2>
   <p id="statut" class="statut" role="status"></p>
   <div id="fichiers" class="liste" aria-live="polite">
-    <p class="vide">{{ tr("Choisis un cours pour afficher ses fiches.") }}</p>
+    <p class="vide">{{ tr("Chargement des fiches…") if show_top else tr("Choisis un cours pour afficher ses fiches.") }}</p>
   </div>
   <div id="resultats" class="liste" aria-live="polite" hidden></div>
 </section>

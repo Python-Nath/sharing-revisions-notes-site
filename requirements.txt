@@ -1,4 +1,4 @@
-# Application web, session par cookie, comptes SQLite, serveur de production.
+# Web application, cookie sessions, SQLite accounts, and production server.
 flask>=3.1
 flask-jwt-extended
 flask-sqlalchemy

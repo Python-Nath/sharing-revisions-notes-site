@@ -1,10 +1,10 @@
 #!/bin/sh
-# Commande forcée de la clé SSH GitHub Actions. Aucun shell distant n'est exposé.
+# Forced command for the GitHub Actions SSH key. It does not expose a remote shell.
 set -eu
 
 if [ "$#" -ne 1 ]; then
-    echo "Dépôt Git du serveur requis." >&2
+    echo "The server Git repository is required." >&2
     exit 2
 fi
-racine=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec sh "$racine/deployer-revision.sh" "$1" "${SSH_ORIGINAL_COMMAND:-}"
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec sh "$script_dir/deployer-revision.sh" "$1" "${SSH_ORIGINAL_COMMAND:-}"

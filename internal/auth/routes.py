@@ -1,9 +1,4 @@
-"""Connexion et déconnexion.
-
-Le jeton est déposé dans un cookie HttpOnly. Le JavaScript ne peut pas le lire.
-Un second cookie, lisible celui-là, sert de jeton CSRF pour les requêtes qui modifient
-des données (envoi, suppression, ban).
-"""
+"""Login and logout. The HttpOnly cookie contains the signed token. JavaScript reads only the separate CSRF cookie for writes."""
 
 import time
 
@@ -21,11 +16,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy.dialects.sqlite import insert
 
 from internal.database.model import Appearance, LanguagePreference, LoginFailure, User, db
-from internal.utils.access import destination_sure, home_for_role, require_user
+from internal.utils.access import safe_role_destination, home_for_role, require_user
 from internal.utils.appearance import THEMES, account_theme
 from internal.utils.http import safe_next_url
 from internal.utils.i18n import LANGUAGES, account_language, translate
-from internal.utils.presence import fermer_presence, ouvrir_presence, revoquer_sessions
+from internal.utils.presence import close_session, open_session, revoke_sessions
 from internal.utils.site_gate import lire_etat
 from internal.utils.site_config import preferences, setting
 from internal.utils.users import public_profile
@@ -39,14 +34,13 @@ auth_bp = Blueprint(
     static_folder="static",
 )
 
-# Hash fictif : si l'identifiant n'existe pas, on vérifie quand même un hash.
-# Le temps de réponse reste proche, et on ne révèle pas si le compte existe.
+# Verify a dummy hash for an unknown username to reduce timing differences.
 _DUMMY_HASH = generate_password_hash("mot-de-passe-inutilisable")
 _WINDOW_SECONDS = 600
 
 
 def _max_attempts():
-    """Nombre d'échecs acceptés par identifiant sur 10 minutes. Réglable pour les tests."""
+    """Return the maximum failures allowed per username in a ten-minute window."""
     import os
 
     try:
@@ -60,11 +54,7 @@ def _attempt_key(username):
 
 
 def login_blocked(username):
-    """Vrai si cet identifiant a déjà trop échoué récemment.
-
-    On limite par identifiant, pas par adresse IP : derrière Nginx, toute
-    l'école peut partager la même IP, et un plafond global bloquerait tout le monde.
-    """
+    """Check recent failures for a username. Limiting by username avoids blocking everyone behind a shared school IP address."""
     return LoginFailure.query.filter(
         LoginFailure.username == _attempt_key(username),
         LoginFailure.occurred_at > time.time() - _WINDOW_SECONDS,
@@ -72,7 +62,7 @@ def login_blocked(username):
 
 
 def login_failed(username):
-    """Mémorise un échec et purge les tentatives expirées."""
+    """Record a failed login and purge expired attempts."""
     now = time.time()
     LoginFailure.query.filter(LoginFailure.occurred_at <= now - _WINDOW_SECONDS).delete()
     db.session.add(LoginFailure(username=_attempt_key(username), occurred_at=now))
@@ -80,13 +70,13 @@ def login_failed(username):
 
 
 def login_succeeded(username):
-    """Oublie les échecs après une connexion valide."""
+    """Clear this username’s failures after successful login."""
     LoginFailure.query.filter_by(username=_attempt_key(username)).delete()
     db.session.commit()
 
 
 def etat_tentatives():
-    """Identifiants encore suivis, et ceux qui ont atteint le plafond."""
+    """Summarize usernames currently tracked and blocked."""
     recent = (
         db.session.query(LoginFailure.username, db.func.count())
         .filter(LoginFailure.occurred_at > time.time() - _WINDOW_SECONDS)
@@ -100,7 +90,7 @@ def etat_tentatives():
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    """Vérifie l'identifiant et pose le cookie de session."""
+    """Verify the credentials and set the session cookies."""
     request.max_content_length = 16 * 1024
     data = request.get_json(silent=True) or {}
     if not isinstance(data, dict):
@@ -112,7 +102,7 @@ def login():
         return jsonify({"error": "Identifiant ou mot de passe incorrect"}), 401
 
     username = username.strip()
-    # Un mot de passe énorme sert surtout à ralentir le serveur. On le refuse tôt.
+    # Reject oversized credentials before running the password hash.
     if not username or len(username) > 80 or not password or len(password) > 200:
         return jsonify({"error": "Identifiant ou mot de passe incorrect"}), 401
 
@@ -135,11 +125,11 @@ def login():
     login_succeeded(username)
     token = create_access_token(identity=user.id)
     agent = request.headers.get("User-Agent") or ""
-    ouvrir_presence(user.id, token, agent)
+    open_session(user.id, token, agent)
     if user.must_change_password:
         accueil = "/auth/mot-de-passe"
     else:
-        accueil = "/owner/configuration" if initial else destination_sure(user.role, data.get("next"))
+        accueil = "/owner/configuration" if initial else safe_role_destination(user.role, data.get("next"))
     response = jsonify({
         "message": "Connexion réussie",
         "role": user.role,
@@ -155,7 +145,7 @@ def login():
 @auth_bp.route("/me", methods=["GET"])
 @jwt_required()
 def me():
-    """Identité du compte connecté, pour construire le menu."""
+    """Return the signed-in identity used by the navigation menu."""
     user, error = require_user()
     if error:
         return error
@@ -168,7 +158,7 @@ def me():
 
 @auth_bp.route("/login-page", methods=["GET"])
 def login_page():
-    """Formulaire de connexion. Le paramètre next est nettoyé avant d'être renvoyé au script."""
+    """Show the sign-in form and pass a sanitized return path to the script."""
     next_url = safe_next_url(request.args.get("next"), "/accueil")
     return render_template(
         "login/login.html",
@@ -180,7 +170,7 @@ def login_page():
 @auth_bp.route("/logout-page", methods=["GET"])
 @jwt_required()
 def logout_page():
-    """Page de confirmation avant de quitter la session."""
+    """Show the confirmation page before ending the session."""
     user, error = require_user()
     if error:
         return error
@@ -192,7 +182,7 @@ def logout_page():
 
 
 def _refus_mot_de_passe(user, actuel, nouveau, confirmation):
-    """None si le nouveau mot de passe peut remplacer l'ancien."""
+    """Return None when the new password is allowed to replace the current one."""
     if not isinstance(actuel, str) or not isinstance(nouveau, str) or not isinstance(confirmation, str):
         return "Indique le mot de passe actuel et le nouveau.", 400
     if len(actuel) > 200 or len(nouveau) > 200 or "\x00" in nouveau:
@@ -216,21 +206,21 @@ def _refus_mot_de_passe(user, actuel, nouveau, confirmation):
 @auth_bp.route("/mot-de-passe", methods=["GET"])
 @jwt_required()
 def mot_de_passe_page():
-    """Formulaire : obligatoire à la première connexion, disponible ensuite à tout moment."""
+    """Show the required first-password form or the voluntary change form."""
     user, error = require_user()
     if error:
         return error
     return render_template(
         "mot-de-passe/mot-de-passe.html",
         obligatoire=bool(user.must_change_password),
-        retour=destination_sure(user.role, request.args.get("next")),
+        retour=safe_role_destination(user.role, request.args.get("next")),
     )
 
 
 @auth_bp.route("/mot-de-passe", methods=["POST"])
 @jwt_required()
 def changer_mot_de_passe():
-    """Remplace le mot de passe après vérification de l'ancien."""
+    """Verify the current password and save the replacement."""
     request.max_content_length = 16 * 1024
     user, error = require_user()
     if error:
@@ -249,13 +239,13 @@ def changer_mot_de_passe():
         return jsonify({"error": message}), code
     user.password = generate_password_hash(data.get("nouveau"))
     user.must_change_password = False
-    revoquer_sessions(user.id, sauf_jti=get_jwt()["jti"])
+    revoke_sessions(user.id, sauf_jti=get_jwt()["jti"])
     db.session.commit()
     login_succeeded(user.username)
     initial = user.role == "owner" and setting("initial_setup", False)
     return jsonify({
         "message": "Mot de passe mis à jour",
-        "home": "/owner/configuration" if initial else destination_sure(user.role, data.get("next")),
+        "home": "/owner/configuration" if initial else safe_role_destination(user.role, data.get("next")),
         "theme_a_choisir": not initial and account_theme(user) is None,
         "must_change_password": False,
     }), 200
@@ -264,10 +254,10 @@ def changer_mot_de_passe():
 @auth_bp.route("/logout", methods=["POST"])
 @jwt_required()
 def logout():
-    """Efface les cookies du jeton et du CSRF, et ferme la session suivie."""
+    """Clear JWT and CSRF cookies and close the tracked session."""
     get_jwt_identity()
     try:
-        fermer_presence(get_jwt().get("jti"))
+        close_session(get_jwt().get("jti"))
     except Exception:
         current_app.logger.exception("Fermeture de session impossible")
     response = jsonify({"message": "Déconnexion réussie"})
@@ -278,12 +268,12 @@ def logout():
 @auth_bp.route("/parametres", methods=["GET", "POST"])
 @jwt_required()
 def parametres():
-    """Affiche les thèmes et enregistre la préférence du compte connecté."""
+    """Show available themes and save the signed-in account’s preference."""
     user, error = require_user()
     if error:
         return error
     current = account_theme(user)
-    next_url = destination_sure(user.role, request.values.get("next"))
+    next_url = safe_role_destination(user.role, request.values.get("next"))
     if request.method == "GET":
         return render_template(
             "parametres.html", themes=THEMES, theme=current or preferences()["theme"],

@@ -1,4 +1,4 @@
-"""Signalements et messages privés du site."""
+"""Community reports, moderation, and private messages."""
 
 from flask import Blueprint, jsonify, render_template, request, url_for
 from flask_jwt_extended import jwt_required

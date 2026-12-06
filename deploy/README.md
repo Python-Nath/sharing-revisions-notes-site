@@ -1,3 +1,3 @@
-# Déploiement Docker
+# Deployment
 
-Scripts exécutés sur l’hôte, vérification des versions, mise à jour et exemple Nginx. Utilise `sh init-server.sh` depuis la racine pour l’installation.
+Host scripts for installation and updates, a forced SSH command for CI, and an example reverse proxy. See the [deployment guide](../README.md#install-docker-on-the-server) and [script reference](../documentation/reference/scripts.md).

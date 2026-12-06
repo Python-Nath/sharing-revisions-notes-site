@@ -1,8 +1,4 @@
-"""Parcours réel : pages, connexion, publication, droits et chemins interdits.
-
-Lancement :
-    ./venv/bin/python tests/test_flows.py
-"""
+"""End-to-end checks for pages, authentication, publishing, permissions, and invalid paths. Run with ./venv/bin/python tests/test_flows.py."""
 
 import io
 import os
@@ -11,12 +7,12 @@ import tempfile
 import uuid
 from pathlib import Path
 
-# Le script doit voir app.py et écrire dans matiere/, même lancé depuis un autre dossier.
+# Resolve imports and fixtures relative to the project root.
 _RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_RACINE))
 os.chdir(_RACINE)
 
-# Réglages posés avant l'import de l'application, qui lit l'environnement au démarrage.
+# Set the temporary database configuration before importing the application.
 _BASE = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 os.environ["DATABASE_URI"] = "sqlite:///" + _BASE.name
 os.environ["JWT_SECRET_KEY"] = "cle-de-test-uniquement-pour-ce-projet"
@@ -70,11 +66,7 @@ def creer_compte(username, role):
 
 
 def verifier_social(client_owner):
-    """Étoiles, commentaires, recherches et audit personnel.
-
-    client_owner est déjà le propriétaire. Les autres comptes passent
-    par leurs propres clients pour ne pas fermer sa session.
-    """
+    """Test stars, comments, search, and the personal audit using separate clients."""
     from sqlalchemy.exc import IntegrityError
 
     from internal.database.model import Comment, Star
@@ -120,6 +112,13 @@ def verifier_social(client_owner):
     publique = anonyme.get("/info/files/Mathematiques/1ere/specialite")
     fiche_publique = next(item for item in publique.get_json()["metadata"] if item["id"] == file_id)
     verifier(fiche_publique["etoile_moi"] is False, "l'étoile d'un autre compte est révélée")
+
+    ranking = anonyme.get("/info/top-sheets").get_json()["metadata"]
+    verifier(ranking[0]["id"] == file_id and ranking[0]["etoiles"] == 2, "Top sheets are not ordered by star count.")
+    verifier(len(ranking) <= 12, "Home ranking exceeded its limit.")
+    verifier(all("filename" not in item and not item["etoile_moi"] for item in ranking), "Public ranking exposed private data.")
+    signed_in_ranking = eleve.get("/info/top-sheets").get_json()["metadata"]
+    verifier(signed_in_ranking[0]["etoile_moi"] is True, "The ranking lost the current account's star.")
 
     vide = anonyme.get("/info/recherche")
     verifier(vide.status_code == 400, "une recherche sans critère a répondu")
@@ -363,7 +362,7 @@ def verifier_social(client_owner):
 
 
 def verifier_droits():
-    """Un élève n'ouvre pas l'espace équipe et ne retire pas la fiche d'un autre."""
+    """Verify that a student cannot access staff areas or remove another account’s sheet."""
     eleve = app.test_client()
     modo = app.test_client()
     html = {"Accept": "text/html"}
@@ -416,7 +415,7 @@ def verifier_droits():
 
 
 def verifier_mot_de_passe():
-    """Première connexion bloquée tant que le mot de passe n'est pas choisi, puis changement libre."""
+    """Verify the required first password change and voluntary changes afterwards."""
     with app.app_context():
         compte = creer_compte("nouveau", "user")
         compte.must_change_password = True
@@ -757,7 +756,7 @@ def scenario():
 
 
 def verifier_comptes_et_signalements():
-    """Vérifie les formulaires, la révocation de session et la visibilité des captures."""
+    """Verify account forms, session revocation, and private report images."""
     from PIL import Image
 
     from internal.database.model import IssueReport

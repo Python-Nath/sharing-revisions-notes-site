@@ -1,4 +1,4 @@
-"""Entrée autonome pour les exécutables Linux."""
+"""Standalone entry point for Linux executables."""
 
 import argparse
 import os

@@ -1,25 +1,21 @@
-"""Espace modérateur.
-
-Un modérateur peut corriger ou retirer une fiche, et suspendre un élève.
-Il ne peut ni créer un administrateur, ni suspendre un membre de l'équipe.
-"""
+"""Moderation routes for sheet edits and removals, and student suspensions."""
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_jwt_extended import jwt_required
 
 from internal.utils.access import require_roles, require_user, set_ban
-from internal.utils.recherche import chercher_comptes
+from internal.utils.recherche import search_accounts
 from internal.utils.files import owner_of, public_metadata, read_metadata, remove_file, update_file
 from internal.utils.http import error_response
 from internal.utils.users import list_profiles, public_profile
 
 
-# Les pages sont dans templates/ et le script dans static/.
+# Page templates live in templates/ and browser scripts in static/.
 moderator_bp = Blueprint("moderator", __name__, url_prefix="/moderator")
 
 
 def _staff_only():
-    """Compte connecté : modérateur, administrateur ou propriétaire."""
+    """Require a moderator, administrator, or owner account."""
     user, error = require_user()
     if error:
         return None, error
@@ -32,7 +28,7 @@ def _staff_only():
 @moderator_bp.route("/dashboard", methods=["GET"])
 @jwt_required()
 def dashboard():
-    """Page pour parcourir les cours et modérer les fiches."""
+    """Show the course browser and sheet moderation dashboard."""
     user, error = _staff_only()
     if error:
         return error
@@ -48,7 +44,7 @@ def dashboard():
 @moderator_bp.route("/comptes-page", methods=["GET"])
 @jwt_required()
 def comptes_page():
-    """Liste des comptes. La suspension d'un élève est la seule action proposée."""
+    """List accounts and provide a suspension action for students."""
     user, error = _staff_only()
     if error:
         return error
@@ -65,11 +61,11 @@ def comptes_page():
 @moderator_bp.route("/comptes/recherche", methods=["GET"])
 @jwt_required()
 def recherche_comptes():
-    """Comptes selon le nom, le rôle ou l'état. Un élève reçoit un refus."""
+    """Filter accounts by name, role, or status. Student accounts cannot access this endpoint."""
     _user, error = _staff_only()
     if error:
         return error
-    resultat, erreur = chercher_comptes(request.args)
+    resultat, erreur = search_accounts(request.args)
     if erreur:
         return jsonify({"error": erreur[0]}), erreur[1]
     return jsonify(resultat), 200
@@ -78,7 +74,7 @@ def recherche_comptes():
 @moderator_bp.route("/dashboard/modify/<file_id>", methods=["GET"])
 @jwt_required()
 def modify_file(file_id):
-    """Formulaire de modification d'une fiche."""
+    """Show the sheet editing form."""
     _user, error = _staff_only()
     if error:
         return error
@@ -100,7 +96,7 @@ def modify_file(file_id):
 @moderator_bp.route("/dashboard/modify/save/<file_id>", methods=["POST"])
 @jwt_required()
 def save_modified_file(file_id):
-    """Enregistre la modération sans changer l'auteur."""
+    """Save a moderation edit without changing authorship."""
     _user, error = _staff_only()
     if error:
         return error
@@ -113,7 +109,7 @@ def save_modified_file(file_id):
 @moderator_bp.route("/dashboard/delete/<file_id>", methods=["DELETE"])
 @jwt_required()
 def delete_file(file_id):
-    """Supprime une fiche."""
+    """Delete the sheet."""
     _user, error = _staff_only()
     if error:
         return error
@@ -123,7 +119,7 @@ def delete_file(file_id):
 @moderator_bp.route("/dashboard/ban/<user_id>", methods=["POST"])
 @jwt_required()
 def ban_user(user_id):
-    """Suspend un élève. Un modérateur ou un administrateur est protégé."""
+    """Suspend a student while protecting staff accounts."""
     user, error = _staff_only()
     if error:
         return error
@@ -133,7 +129,7 @@ def ban_user(user_id):
 @moderator_bp.route("/dashboard/unban/<user_id>", methods=["POST"])
 @jwt_required()
 def unban_user(user_id):
-    """Réactive un élève."""
+    """Reactivate a student account."""
     user, error = _staff_only()
     if error:
         return error

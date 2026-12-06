@@ -1,13 +1,13 @@
-/* Audit d'un élève. Les chiffres viennent de /users/audit.json, jamais d'un autre compte. */
+/* Render metrics scoped to the signed-in student. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  let audit = lireJson("audit-data");
+  let audit = readJson("audit-data");
 
-  function nombre(valeur) {
+  function formatNumber(valeur) {
     return Number(valeur || 0).toLocaleString(document.documentElement.lang);
   }
 
-  function octets(valeur) {
+  function formatBytes(valeur) {
     const n = Number(valeur || 0);
     const unites = [tr("o"), tr("Ko"), tr("Mo"), tr("Go")];
     let reste = n;
@@ -22,20 +22,20 @@ document.addEventListener("DOMContentLoaded", function () {
     return texte + " " + unites[index];
   }
 
-  function dateCourte(iso) {
+  function formatShortDate(iso) {
     if (!iso) return "—";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
     return date.toLocaleString(document.documentElement.lang);
   }
 
-  function vider(id) {
+  function clearOptions(id) {
     const zone = document.getElementById(id);
     if (zone) zone.replaceChildren();
     return zone;
   }
 
-  function carte(libelle, valeur, detail) {
+  function buildMetricCard(libelle, valeur, detail) {
     const article = document.createElement("article");
     article.className = "stat";
     const fort = document.createElement("strong");
@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return article;
   }
 
-  function tableau(colonnes, lignes, vide) {
+  function renderTable(colonnes, lignes, vide) {
     if (!lignes.length) {
       const paragraphe = document.createElement("p");
       paragraphe.className = "vide";
@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
     return enveloppe;
   }
 
-  function cours(fiche) {
+  function formatCourse(fiche) {
     return [fiche.matiere, fiche.classe, fiche.specialite].filter(Boolean).map(tr).join(" · ");
   }
 
@@ -96,25 +96,25 @@ document.addEventListener("DOMContentLoaded", function () {
     return valeur || "";
   }
 
-  function statut(valeur, responsable) {
+  function auditStatus(valeur, responsable) {
     if (valeur === "valide") return tr("Validé") + (responsable ? (" " + tr("par") + " ") + responsable : "");
     if (valeur === "pris") return tr("Pris en charge") + (responsable ? (" " + tr("par") + " ") + responsable : "");
     return tr("En attente");
   }
 
-  function peindre() {
+  function renderSearchResults() {
     if (!audit) return;
     const resume = audit.resume || {};
     const commentaires = resume.commentaires || {};
-    const zone = vider("zone-resume");
+    const zone = clearOptions("zone-resume");
     zone.append(
-      carte(tr("Fiches"), nombre(resume.fiches)),
-      carte(tr("Volume"), octets(resume.octets)),
-      carte(tr("Étoiles reçues"), nombre(resume.etoiles)),
-      carte(tr("Téléchargements"), nombre(resume.telechargements), tr("de tes fiches")),
-      carte(tr("Commentaires ouverts"), nombre(commentaires.ouverts)),
-      carte(tr("Pris en charge"), nombre(commentaires.pris)),
-      carte(tr("Validés"), nombre(commentaires.valides))
+      buildMetricCard(tr("Fiches"), formatNumber(resume.fiches)),
+      buildMetricCard(tr("Volume"), formatBytes(resume.octets)),
+      buildMetricCard(tr("Étoiles reçues"), formatNumber(resume.etoiles)),
+      buildMetricCard(tr("Téléchargements"), formatNumber(resume.telechargements), tr("de tes fiches")),
+      buildMetricCard(tr("Commentaires ouverts"), formatNumber(commentaires.ouverts)),
+      buildMetricCard(tr("Pris en charge"), formatNumber(commentaires.pris)),
+      buildMetricCard(tr("Validés"), formatNumber(commentaires.valides))
     );
     const graphique = document.getElementById("graphique-perso");
     if (graphique && typeof barreAnimee === "function") {
@@ -123,11 +123,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return Math.max(max, fiche.etoiles || 0);
       }, 0);
       (audit.liste || []).slice(0, 8).forEach(function (fiche) {
-        graphique.append(barreAnimee(
+        graphique.append(renderBarChart(
           fiche.titre,
           fiche.etoiles || 0,
           maxEtoiles || 1,
-          nombre(fiche.etoiles) + (" " + tr("étoiles"))
+          formatNumber(fiche.etoiles) + (" " + tr("étoiles"))
         ));
       });
       if (!(audit.liste || []).length) {
@@ -140,30 +140,30 @@ document.addEventListener("DOMContentLoaded", function () {
     const plus = document.getElementById("zone-plus");
     plus.textContent = audit.plus_etoilee
       ? (tr("Ta fiche la plus étoilée :") + " ") + audit.plus_etoilee.titre
-        + " (" + nombre(audit.plus_etoilee.etoiles) + ")."
+        + " (" + formatNumber(audit.plus_etoilee.etoiles) + ")."
       : tr("Aucune de tes fiches n'a encore d'étoile.");
 
-    vider("zone-fiches").append(tableau(
+    clearOptions("zone-fiches").append(renderTable(
       [tr("Titre"), tr("Cours"), tr("Étoiles"), tr("Commentaires"), tr("Taille")],
       (audit.liste || []).map(function (fiche) {
         const suivi = fiche.commentaires || {};
-        const detail = nombre(suivi.ouverts) + " " + tr("ouverts,") + " "
-          + nombre(suivi.pris) + " " + tr("pris,") + " "
-          + nombre(suivi.valides) + (" " + tr("validés"));
-        return [fiche.titre, cours(fiche), nombre(fiche.etoiles), detail, octets(fiche.octets)];
+        const detail = formatNumber(suivi.ouverts) + " " + tr("ouverts,") + " "
+          + formatNumber(suivi.pris) + " " + tr("pris,") + " "
+          + formatNumber(suivi.valides) + (" " + tr("validés"));
+        return [fiche.titre, formatCourse(fiche), formatNumber(fiche.etoiles), detail, formatBytes(fiche.octets)];
       }),
       tr("Tu n'as pas encore publié de fiche.")
     ));
 
-    vider("zone-commentaires").append(tableau(
+    clearOptions("zone-commentaires").append(renderTable(
       [tr("Fiche"), tr("Commentaire"), tr("Visible par"), tr("État"), tr("Quand")],
       (audit.commentaires_recents || []).map(function (ligne) {
         return [
           ligne.fiche + (ligne.matiere ? " · " + tr(ligne.matiere) : ""),
           ligne.texte,
           audience(ligne.audience),
-          statut(ligne.statut, ligne.responsable),
-          dateCourte(ligne.le)
+          auditStatus(ligne.statut, ligne.responsable),
+          formatShortDate(ligne.le)
         ];
       }),
       tr("Aucun commentaire à lire.")
@@ -177,14 +177,14 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Relevé indisponible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Relevé indisponible"), "erreur");
         return;
       }
       audit = reponse.data;
-      peindre();
-      afficherStatut("statut", tr("Relevé actualisé."), "ok");
+      renderSearchResults();
+      showStatus("statut", tr("Relevé actualisé."), "ok");
     });
   });
 
-  peindre();
+  renderSearchResults();
 });

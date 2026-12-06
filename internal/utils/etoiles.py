@@ -1,16 +1,11 @@
-"""Étoiles sur les fiches.
-
-Seul un compte connecté peut en poser une, et une seule par fiche.
-Le nombre affiché est public : il ne dit pas qui a voté, sauf pour
-le compte qui regarde sa propre étoile.
-"""
+"""Sheet stars. The public count hides individual voters and only exposes the signed-in user’s own vote."""
 
 from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 
 from internal.database.model import Star, db
-from internal.utils.catalogue import toutes_les_fiches, trouver_fiche, vue_publique
+from internal.utils.catalogue import all_sheet_metadata, find_sheet, public_sheet_view
 from internal.utils.security import is_uuid
 
 
@@ -19,7 +14,7 @@ def _maintenant():
 
 
 def compter(file_ids):
-    """Nombre d'étoiles par fiche. Les identifiants inconnus valent zéro."""
+    """Return star counts by sheet ID, using zero for unknown IDs."""
     identifiants = [file_id for file_id in file_ids if is_uuid(file_id)]
     if not identifiants:
         return {}
@@ -33,7 +28,7 @@ def compter(file_ids):
 
 
 def deja_etoilees(user_id, file_ids):
-    """Identifiants que ce compte a déjà étoilés, parmi la liste demandée."""
+    """Return the requested IDs that this account has starred."""
     identifiants = [file_id for file_id in file_ids if is_uuid(file_id)]
     if not user_id or not identifiants:
         return set()
@@ -45,8 +40,8 @@ def deja_etoilees(user_id, file_ids):
     return {file_id for (file_id,) in rows}
 
 
-def annoter(fiches, user):
-    """Ajoute etoiles et etoile_moi sur des dictionnaires déjà publics."""
+def annotate_stars(fiches, user):
+    """Add public star counts and the current account’s selection."""
     identifiants = [fiche.get("id") for fiche in fiches if is_uuid(fiche.get("id"))]
     comptes = compter(identifiants)
     miennes = deja_etoilees(user.id, identifiants) if user is not None else set()
@@ -62,8 +57,8 @@ def nombre_pour(file_id):
 
 
 def basculer(user, file_id):
-    """Pose ou retire l'étoile du compte. (données, None) ou (None, (message, code))."""
-    if trouver_fiche(file_id) is None:
+    """Toggle the account’s star and return response data or an error."""
+    if find_sheet(file_id) is None:
         return None, ("Fiche introuvable", 404)
 
     existante = Star.query.filter_by(user_id=user.id, file_id=file_id).first()
@@ -82,7 +77,7 @@ def basculer(user, file_id):
 
 
 def _courte(meta, etoiles):
-    vue = vue_publique(meta)
+    vue = public_sheet_view(meta)
     return {
         "id": vue["id"],
         "titre": vue["title"] or "Sans titre",
@@ -95,13 +90,8 @@ def _courte(meta, etoiles):
 
 
 def classement():
-    """La fiche la plus étoilée, et les mieux étoilées de chaque matière.
-
-    Une matière n'apparaît que si au moins une de ses fiches a une étoile.
-    En cas d'égalité, on garde toutes les fiches à ce maximum.
-    Le classement global n'en retient qu'une : le titre, puis l'identifiant.
-    """
-    fiches = toutes_les_fiches()
+    """Return the overall winner and each subject’s highest-rated sheets. Ties within a subject are preserved. The overall result is ordered by title and ID."""
+    fiches = all_sheet_metadata()
     comptes = compter([fiche["id"] for fiche in fiches])
     total = sum(comptes.values())
     par_matiere = {}

@@ -1,8 +1,4 @@
-"""Sessions ouvertes, pour savoir qui est connecté.
-
-Le jeton reste dans le cookie. Ici on ne garde que son identifiant (jti),
-l'heure de dernière activité, et si la personne s'est déconnectée.
-"""
+"""Track active sessions using the JWT ID, last activity, expiry, and revocation."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -19,7 +15,7 @@ def _maintenant():
 
 
 def _depuis_claim(valeur):
-    """Convertit l'expiration du jeton en datetime UTC naïf, comme le reste de la base."""
+    """Convert a token expiry into a naive UTC datetime for SQLite."""
     if isinstance(valeur, datetime):
         if valeur.tzinfo is not None:
             return valeur.astimezone(timezone.utc).replace(tzinfo=None)
@@ -44,8 +40,8 @@ def _agent(valeur):
     return propre[:240]
 
 
-def ouvrir_presence(user_id, token, user_agent):
-    """Enregistre le jeton qui vient d'être émis."""
+def open_session(user_id, token, user_agent):
+    """Record a newly issued token’s session."""
     claims = decode_token(token)
     jti = claims.get("jti")
     if not isinstance(jti, str) or not jti:
@@ -63,8 +59,8 @@ def ouvrir_presence(user_id, token, user_agent):
     db.session.commit()
 
 
-def fermer_presence(jti):
-    """Marque la session comme fermée. Un jeton déjà inconnu est ignoré."""
+def close_session(jti):
+    """Close a tracked session and ignore an unknown token ID."""
     if not jti:
         return
     ligne = db.session.get(Presence, jti)
@@ -75,22 +71,22 @@ def fermer_presence(jti):
     db.session.commit()
 
 
-def revoquer_sessions(user_id, sauf_jti=None):
-    """Révoque les sessions du compte dans la transaction de l’appelant."""
+def revoke_sessions(user_id, sauf_jti=None):
+    """Revoke sessions in the caller’s transaction."""
     sessions = Presence.query.filter_by(user_id=user_id, revoked=False)
     if sauf_jti is not None:
         sessions = sessions.filter(Presence.jti != sauf_jti)
     sessions.update({Presence.revoked: True}, synchronize_session=False)
 
 
-def est_revoquee(jti):
-    """Refuse les sessions révoquées et les jetons sans session enregistrée."""
+def is_session_revoked(jti):
+    """Reject revoked sessions and untracked tokens."""
     ligne = db.session.get(Presence, jti) if jti else None
     return ligne is None or bool(ligne.revoked)
 
 
-def toucher_presence(jti):
-    """Met à jour la dernière activité, au plus une fois toutes les 30 secondes."""
+def touch_session(jti):
+    """Record activity at most once every 30 seconds."""
     if not jti:
         return
     if db.session.new or db.session.dirty or db.session.deleted:
@@ -105,8 +101,8 @@ def toucher_presence(jti):
     db.session.commit()
 
 
-def resume_sessions():
-    """Sessions encore valides, et celles fermées mais pas encore expirées."""
+def summarize_sessions():
+    """Summarize valid sessions and recently revoked, unexpired sessions."""
     maintenant = _maintenant()
     Presence.query.filter(Presence.expires_at < maintenant).delete(synchronize_session=False)
     db.session.commit()

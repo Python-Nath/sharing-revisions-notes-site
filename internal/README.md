@@ -1,3 +1,3 @@
-# Code interne
+# Application internals
 
-Les routes Flask, les modèles SQLite et les services métier sont regroupés ici. `app.py` reste le point d’entrée pour Flask, Gunicorn et Docker.
+Flask blueprints, SQLAlchemy models, and shared services. See the [Python guide](../documentation/reference/python.md).

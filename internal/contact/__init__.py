@@ -1,1 +1,1 @@
-""" Save the contact form data to a file. In contact_message/priority_<1-5>/<titre>.txt avec le contenu du message. """
+"""Private technical reports and optional images for the site owner."""

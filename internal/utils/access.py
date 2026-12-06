@@ -1,8 +1,4 @@
-"""Droits des comptes : qui peut entrer, bannir, ou changer un rôle.
-
-Le rôle est toujours relu dans la base. Il n'est pas copié dans le jeton,
-donc un changement de rôle ou un ban s'applique tout de suite.
-"""
+"""Account access and action checks. Roles are read from the database, so changes apply immediately."""
 
 from flask import jsonify, redirect, request
 from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
@@ -10,7 +6,7 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 from internal.database.model import User, db
 from internal.utils.http import error_response, safe_next_url, wants_html
 from internal.utils.security import is_uuid
-from internal.utils.presence import revoquer_sessions
+from internal.utils.presence import revoke_sessions
 
 
 _PAGES_MOT_DE_PASSE = {
@@ -26,8 +22,8 @@ _PAGES_MOT_DE_PASSE = {
 }
 
 
-def forcer_mot_de_passe():
-    """Tant que le compte n'a pas choisi son mot de passe, le reste du site est fermé."""
+def enforce_first_password():
+    """Keep the site restricted until this account chooses a first password."""
     try:
         verify_jwt_in_request(optional=True)
     except Exception:
@@ -43,7 +39,7 @@ def forcer_mot_de_passe():
 
 
 def home_for_role(role):
-    """Page d'accueil personnelle selon le rôle."""
+    """Return the workspace URL for the role."""
     if role == "owner":
         return "/owner/audit"
     if role == "admin":
@@ -53,12 +49,8 @@ def home_for_role(role):
     return "/users/dashboard"
 
 
-def chemin_autorise(role, chemin):
-    """Vrai si ce rôle a le droit d'ouvrir ce chemin.
-
-    Les pages publiques restent ouvertes à tout le monde. Les espaces
-    /users, /moderator, /admin et /owner sont séparés.
-    """
+def is_path_allowed(role, chemin):
+    """Check access to a path. Public pages remain available and role-specific areas are separated."""
     if safe_next_url(chemin, None) is None:
         return False
     if chemin.startswith("/owner"):
@@ -72,21 +64,17 @@ def chemin_autorise(role, chemin):
     return True
 
 
-def destination_sure(role, chemin):
-    """Adresse après connexion : le chemin demandé s'il est permis, sinon l'espace du rôle."""
+def safe_role_destination(role, chemin):
+    """Return an allowed post-login destination or the role’s workspace."""
     if chemin in ("", None, "/accueil", "/auth/login-page"):
         return home_for_role(role)
-    if chemin_autorise(role, chemin):
+    if is_path_allowed(role, chemin):
         return chemin
     return home_for_role(role)
 
 
-def peut_gerer_fiche(acteur, proprietaire):
-    """Vrai si ce compte peut modifier ou supprimer la fiche de cet auteur.
-
-    Un élève ne gère que ses propres fiches. L'équipe gère les fiches de
-    tout le monde. Personne ne passe si le compte est suspendu.
-    """
+def can_manage_sheet(acteur, proprietaire):
+    """Check whether an active account may edit or remove a sheet. Students can act only on their own sheets."""
     if acteur is None or proprietaire is None or acteur.is_ban:
         return False
     if acteur.id == proprietaire.id:
@@ -94,14 +82,14 @@ def peut_gerer_fiche(acteur, proprietaire):
     return acteur.role in ("moderator", "admin", "owner")
 
 
-def garde_espaces():
-    """Refuse un espace qui n'appartient pas au rôle, avant la vue."""
+def check_workspace_access():
+    """Reject access to a different role’s workspace before the view is called."""
     if not request.path.startswith(("/users", "/moderator", "/admin", "/owner")):
         return None
     user = optional_user()
     if user is None:
         return None
-    if chemin_autorise(user.role, request.path):
+    if is_path_allowed(user.role, request.path):
         return None
     if wants_html():
         return redirect(home_for_role(user.role))
@@ -109,7 +97,7 @@ def garde_espaces():
 
 
 def load_current_user():
-    """Compte lié au jeton, ou None s'il n'existe plus."""
+    """Return the account associated with the token, if it still exists."""
     identity = get_jwt_identity()
     if not identity:
         return None
@@ -117,11 +105,7 @@ def load_current_user():
 
 
 def optional_user():
-    """Compte du jeton s'il est encore valide, sinon None.
-
-    Un cookie absent, expiré ou révoqué ne bloque pas la page publique :
-    la personne est simplement traitée comme non connectée.
-    """
+    """Return the account for a valid current token. Public pages still work for anonymous requests."""
     try:
         verify_jwt_in_request(optional=True)
     except Exception:
@@ -136,7 +120,7 @@ def optional_user():
 
 
 def require_user():
-    """Retourne (compte, None) ou (None, réponse d'erreur)."""
+    """Return either the current account or an error response."""
     user = load_current_user()
     if user is None:
         return None, error_response("Compte introuvable", 404)
@@ -146,7 +130,7 @@ def require_user():
 
 
 def require_roles(user, roles):
-    """Laisse passer les rôles listés. Une page HTML est renvoyée vers son propre espace."""
+    """Require a listed role and redirect HTML requests to the account’s workspace when appropriate."""
     if user.role in roles:
         return None
     if wants_html():
@@ -155,13 +139,7 @@ def require_roles(user, roles):
 
 
 def can_moderate(actor, target):
-    """Règle de suspension d'un compte.
-
-    Le propriétaire peut suspendre tout le monde sauf un autre propriétaire.
-    Un administrateur peut suspendre un élève ou un modérateur.
-    Un modérateur ne peut suspendre qu'un élève.
-    Personne ne peut se suspendre soi-même, ni toucher au propriétaire.
-    """
+    """Apply the suspension hierarchy. Accounts cannot suspend themselves or the owner."""
     if actor.id == target.id or target.role == "owner":
         return False
     if actor.role == "owner":
@@ -174,7 +152,7 @@ def can_moderate(actor, target):
 
 
 def set_ban(actor, target_id, banned):
-    """Suspend ou réactive un compte, si l'acteur en a le droit."""
+    """Suspend or reactivate the target account if permitted."""
     if not is_uuid(target_id):
         return jsonify({"error": "Compte introuvable"}), 404
     if actor.role not in ("admin", "moderator", "owner"):
@@ -188,17 +166,14 @@ def set_ban(actor, target_id, banned):
 
     target.is_ban = bool(banned)
     if banned:
-        revoquer_sessions(target.id)
+        revoke_sessions(target.id)
     db.session.commit()
     message = "Compte suspendu" if banned else "Compte réactivé"
     return jsonify({"message": message}), 200
 
 
 def set_role(actor, target_id, new_role):
-    """Change le rôle. Réservé à un administrateur ou au propriétaire, jamais sur son propre compte.
-
-    Le rôle propriétaire ne s'attribue pas ici : il vient de la commande creer-proprietaire.
-    """
+    """Change another account’s role. Owner creation is handled by the dedicated CLI command."""
     if actor.role not in ("admin", "owner"):
         return jsonify({"error": "Accès refusé"}), 403
     if new_role not in ("user", "moderator", "admin"):
@@ -217,7 +192,7 @@ def set_role(actor, target_id, new_role):
     if actor.role != "owner" and (target.role == "admin" or new_role == "admin"):
         return jsonify({"error": "Seul le propriétaire gère les comptes administrateurs"}), 403
 
-    # On garde toujours au moins un administrateur, sinon plus personne ne gère le site.
+    # Preserve at least one administrator for account management.
     if target.role == "admin" and new_role != "admin":
         other_admins = User.query.filter(User.role == "admin", User.id != target.id).count()
         if other_admins < 1:

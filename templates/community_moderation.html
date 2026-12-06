@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Modération et messages") }}{% endblock %}
 {% block contenu %}
-<h1>{{ tr("Modération et messages") }}</h1>
+<div class="flux-messages">
+  <header class="intro intro-catalogue"><h1>{{ tr("Modération et messages") }}</h1></header>
 <section class="panneau">
   <h2>{{ tr("Envoyer un message privé") }}</h2>
   <form method="post" data-api-form>
@@ -26,7 +27,12 @@
     <p class="statut" role="status"></p>
   </form>
 </article>
-{% else %}<p>{{ tr("Aucun signalement.") }}</p>{% endfor %}
-{% if reports.has_prev %}<a href="?page={{ reports.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
-{% if reports.has_next %}<a href="?page={{ reports.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+{% else %}<p class="etat-vide">{{ tr("Aucun signalement.") }}</p>{% endfor %}
+{% if reports.has_prev or reports.has_next %}
+  <div class="ligne-actions pagination">
+    {% if reports.has_prev %}<a class="bouton bouton-secondaire" href="?page={{ reports.prev_num }}">{{ tr("Précédent") }}</a>{% endif %}
+    {% if reports.has_next %}<a class="bouton bouton-secondaire" href="?page={{ reports.next_num }}">{{ tr("Suivant") }}</a>{% endif %}
+  </div>
+{% endif %}
+</div>
 {% endblock %}

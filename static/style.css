@@ -1,4 +1,4 @@
-/* Mise en page et palettes du site. */
+/* Shared layout and theme palettes. */
 
 :root {
   --encre: #1c2430;
@@ -217,6 +217,62 @@ main {
 :where(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger); }
 :where(input, select, textarea):disabled { opacity: 0.65; cursor: not-allowed; }
 
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  :where(select:not([multiple], [size])),
+  :where(select:not([multiple], [size]))::picker(select) { appearance: base-select; }
+
+  :where(select:not([multiple], [size])) { gap: 0.7rem; align-items: center; }
+
+  :where(select:not([multiple], [size]))::picker-icon {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-inline-start: auto;
+    border: solid var(--foret-fonce);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-0.1rem) rotate(45deg);
+  }
+
+  :where(select:not([multiple], [size])):open {
+    border-color: var(--foret);
+    background: var(--accent-doux);
+  }
+
+  :where(select:not([multiple], [size])):open::picker-icon { transform: translateY(0.1rem) rotate(225deg); }
+
+  :where(select:not([multiple], [size]))::picker(select) {
+    margin-block: 0.35rem;
+    max-inline-size: calc(100vw - 1rem);
+    padding: 0.28rem;
+    border: 1px solid var(--trait);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--encre);
+    box-shadow: var(--ombre);
+  }
+
+  :where(select:not([multiple], [size])) option {
+    gap: 0.55rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.45rem;
+  }
+
+  :where(select:not([multiple], [size])) option:checked {
+    background: var(--accent-doux);
+    color: var(--foret-fonce);
+    font-weight: 650;
+  }
+
+  :where(select:not([multiple], [size])) option:hover,
+  :where(select:not([multiple], [size])) option:focus-visible { background: var(--survol); }
+
+  :where(select:not([multiple], [size])) option:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
 :where(input[type="checkbox"], input[type="radio"]) {
   width: 1.15rem;
   height: 1.15rem;
@@ -426,7 +482,7 @@ input::file-selector-button {
 
 .grille-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
   gap: 0.75rem;
   margin: 0.6rem 0 1rem;
 }
@@ -484,7 +540,6 @@ input::file-selector-button {
 
 table.comptes {
   width: 100%;
-  min-width: 43rem;
   border-collapse: separate;
   border-spacing: 0;
   background: var(--carte);
@@ -512,7 +567,10 @@ table.comptes {
 .comptes tbody tr:hover, .comptes tbody tr:focus-within { background: var(--survol); }
 .comptes td:first-child { font-weight: 650; }
 .comptes td:nth-child(2) { color: var(--encre-douce); overflow-wrap: anywhere; }
-.comptes td:last-child { width: 40%; }
+table.table-gestion { min-width: 43rem; }
+.table-gestion td:last-child { width: 40%; }
+.comptes th, .comptes td { overflow-wrap: anywhere; }
+.table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .compte-etiquette {
   display: inline-flex;
@@ -567,7 +625,6 @@ table.comptes {
   min-height: 2.25rem;
   padding: 0.4rem 0.65rem;
   border-color: var(--trait);
-  background: var(--carte);
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -575,60 +632,6 @@ table.comptes {
 .form-role-compte select:hover { border-color: var(--foret); }
 .form-role-compte .bouton { width: auto; }
 
-@supports (appearance: base-select) and selector(select::picker(select)) {
-  .form-role-compte select,
-  .form-role-compte select::picker(select) { appearance: base-select; }
-
-  .form-role-compte select { gap: 0.7rem; align-items: center; }
-
-  .form-role-compte select::picker-icon {
-    content: "";
-    width: 0.42rem;
-    height: 0.42rem;
-    margin-inline-start: auto;
-    border: solid var(--foret-fonce);
-    border-width: 0 2px 2px 0;
-    transform: translateY(-0.1rem) rotate(45deg);
-  }
-
-  .form-role-compte select:open {
-    border-color: var(--foret);
-    background: var(--accent-doux);
-  }
-
-  .form-role-compte select:open::picker-icon { transform: translateY(0.1rem) rotate(225deg); }
-
-  .form-role-compte select::picker(select) {
-    margin-block: 0.35rem;
-    padding: 0.28rem;
-    border: 1px solid var(--trait);
-    border-radius: 0.75rem;
-    background: var(--surface);
-    color: var(--encre);
-    box-shadow: var(--ombre);
-  }
-
-  .form-role-compte option {
-    gap: 0.55rem;
-    min-height: 2.25rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: 0.45rem;
-  }
-
-  .form-role-compte option:checked {
-    background: var(--accent-doux);
-    color: var(--foret-fonce);
-    font-weight: 650;
-  }
-
-  .form-role-compte option:hover,
-  .form-role-compte option:focus-visible { background: var(--survol); }
-
-  .form-role-compte option:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
-}
 
 .pied {
   text-align: center;
@@ -711,11 +714,11 @@ table.comptes {
 }
 
 .onglets button {
-  border: 0;
   background: transparent;
   color: var(--encre-douce);
-  border-bottom: 2px solid transparent;
-  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--ligne);
+  border-radius: 999px;
+  padding: 0.5rem 0.85rem;
   font: inherit;
   cursor: pointer;
   transition: color var(--duree) ease, border-color var(--duree) ease;
@@ -723,8 +726,12 @@ table.comptes {
 
 .onglets button[aria-selected="true"] {
   color: var(--foret-fonce);
-  border-bottom-color: var(--foret);
+  border-color: var(--foret);
+  background: var(--accent-doux);
+  font-weight: 650;
 }
+
+.onglets button:hover { border-color: var(--foret); }
 
 .graphiques {
   display: grid;
@@ -885,6 +892,9 @@ main > .onglet { animation-delay: 0s; }
 @media (max-width: 700px) {
   .barre { position: static; flex-wrap: wrap; }
   main { width: calc(100% - 1.25rem); }
+  .menu { gap: 0.5rem 0.8rem; }
+  .banniere-cookies { inset-inline: 0.65rem; bottom: 0.65rem; }
+  body:has(.banniere-cookies:not([hidden])) .pied { padding-bottom: 9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -896,13 +906,31 @@ main > .onglet { animation-delay: 0s; }
   }
 }
 
+.flux-messages { width: min(100%, 66rem); margin-inline: auto; }
+.flux-messages .panneau { padding: clamp(1rem, 3vw, 1.55rem); }
+.flux-messages h2, .panneau > :first-child:is(h2, h3) { margin-top: 0; }
+.meta-message { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.8rem; color: var(--encre-douce); }
+.flux-messages .texte-signalement { overflow-wrap: anywhere; }
+.etat-vide {
+  margin-block: 1rem;
+  padding: 1.35rem;
+  border: 1px dashed var(--trait);
+  border-radius: 0.85rem;
+  color: var(--encre-douce);
+  background: var(--carte);
+  text-align: center;
+}
+.pagination { justify-content: flex-end; margin-top: 1rem; }
+.mesure-disque { display: block; width: 100%; height: 1.3rem; margin-block: 0.5rem; }
+.mesure-disque::-webkit-meter-bar { border: 0; background: var(--survol); border-radius: 999px; }
+
 .texte-signalement {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 
-/* Le catalogue garde les filtres à portée de main quand l’écran est assez large. */
+/* Keep catalog filters within reach on sufficiently large screens. */
 .marque { display: inline-flex; gap: 0.55rem; align-items: center; }
 .marque-icone {
   display: inline-block;
@@ -933,6 +961,8 @@ main > .onglet { animation-delay: 0s; }
 
 .intro-catalogue h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.35rem); letter-spacing: -0.035em; }
 .intro-catalogue p { margin: 0.45rem 0 0; color: var(--encre-douce); }
+.intro-catalogue > div { min-width: 0; }
+.intro-catalogue h1, .intro-catalogue p { overflow-wrap: anywhere; }
 .intro-catalogue .salut { margin: 0 0 0.45rem; color: var(--foret-fonce); }
 .salut:empty { display: none; }
 
@@ -954,7 +984,7 @@ main > .onglet { animation-delay: 0s; }
 .panneau-resultats .liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.72rem; }
 .panneau-resultats .liste > .fiche { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .panneau-resultats .liste > p { grid-column: 1 / -1; margin: 0.35rem 0; }
-.panneau-resultats .liste > .fiche:has(.commentaires:not([hidden])) { grid-column: 1 / -1; }
+.panneau-resultats .liste > .fiche:has(.commentaires > :not([hidden])) { grid-column: 1 / -1; }
 #publication { scroll-margin-top: 4.8rem; }
 
 @media (min-width: 46rem) {
@@ -964,6 +994,42 @@ main > .onglet { animation-delay: 0s; }
 
 @media (min-width: 64rem) and (min-height: 48rem) {
   .filtres-fiches { position: sticky; top: 4.8rem; }
+}
+
+.page-catalogue {
+  width: min(104rem, calc(100% - clamp(1.25rem, 4vw, 4rem)));
+  padding-top: clamp(0.65rem, 1.4vw, 1.15rem);
+}
+
+.page-catalogue .intro-catalogue {
+  padding: clamp(0.8rem, 1.6vw, 1.4rem);
+  margin-bottom: 0.9rem;
+  gap: 0.65rem;
+}
+
+.page-catalogue .intro-catalogue h1 { font-size: clamp(1.65rem, 2.8vw, 2.65rem); }
+.page-catalogue .espace-fiches { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.page-catalogue .filtres-fiches { padding: 0.85rem 1rem; }
+.page-catalogue .filtres-fiches h2 { margin-bottom: 0.5rem; }
+.page-catalogue .filtres-fiches .selecteur { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.page-catalogue .filtres-fiches .recherche { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.page-catalogue .panneau-resultats .liste { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+.page-catalogue .fiche { padding: 0.85rem 0.95rem; }
+.page-catalogue .fiche > p { margin-block: 0.4rem; }
+
+@media (min-width: 46rem) {
+  .page-catalogue .espace-fiches {
+    grid-template-columns: clamp(13rem, 20vw, 18rem) minmax(0, 1fr);
+  }
+
+  .page-catalogue .filtres-fiches .selecteur,
+  .page-catalogue .filtres-fiches .recherche { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 74rem) {
+  body:has(.page-catalogue) .barre {
+    padding-inline: max(clamp(0.625rem, 2vw, 2rem), calc((100% - 104rem) / 2));
+  }
 }
 
 .page-parametres { max-width: 62rem; margin-inline: auto; }

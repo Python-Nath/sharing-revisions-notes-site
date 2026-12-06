@@ -1,7 +1,7 @@
-/* Changement de mot de passe. L'ancien et le nouveau partent en JSON, pas dans l'adresse. */
+/* Send the current and replacement passwords in a JSON body. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const config = lireJson("mot-de-passe-config") || { obligatoire: false, retour: "/accueil" };
+  const config = readJson("mot-de-passe-config") || { obligatoire: false, retour: "/accueil" };
   const formulaire = document.getElementById("form-mot-de-passe");
 
   formulaire.addEventListener("submit", function (event) {
@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }).then(function (reponse) {
       bouton.disabled = false;
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Changement impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Changement impossible"), "erreur");
         return;
       }
       const retour = reponse.data.home || config.retour || "/accueil";

@@ -1,9 +1,9 @@
-/* Tableau de bord élève : les fiches sont déjà dans la page, pas rechargées. */
+/* Render the student dashboard from data already embedded in the page. */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const data = lireJson("fiches-data") || { envoyes: [], telecharges: [] };
+  const data = readJson("fiches-data") || { envoyes: [], telecharges: [] };
 
-  function remplir(zone, fiches, avecActions) {
+  function fillOptions(zone, fiches, avecActions) {
     zone.replaceChildren();
     if (!fiches.length) {
       const vide = document.createElement("p");
@@ -22,14 +22,14 @@ document.addEventListener("DOMContentLoaded", function () {
           libelle: tr("Supprimer"),
           classe: "bouton-danger",
           onClick: function () {
-            supprimerFiche("/users/dashboard/delete/" + encodeURIComponent(fiche.id));
+            deleteSheet("/users/dashboard/delete/" + encodeURIComponent(fiche.id));
           }
         }
       ] : [];
-      zone.append(carteFiche(fiche, actions));
+      zone.append(buildSheetCard(fiche, actions));
     });
   }
 
-  remplir(document.getElementById("envoyes"), data.envoyes || [], true);
-  remplir(document.getElementById("telecharges"), data.telecharges || [], false);
+  fillOptions(document.getElementById("envoyes"), data.envoyes || [], true);
+  fillOptions(document.getElementById("telecharges"), data.telecharges || [], false);
 });

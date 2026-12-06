@@ -1,4 +1,4 @@
-"""Signal de redéploiement entre le propriétaire et le service hôte."""
+"""Persist a redeployment request for the service running on the host."""
 
 from uuid import uuid4
 
@@ -28,7 +28,7 @@ def register_update_commands(app):
     @app.cli.command("terminer-mise-a-jour")
     @click.argument("identifiant")
     def terminer_demande(identifiant):
-        # Une demande arrivée pendant la construction reste en attente.
+        # Preserve any newer update request submitted while the build was running.
         db.session.execute(db.delete(SiteSetting).where(
             SiteSetting.key == KEY, db.func.json_extract(SiteSetting.value, "$") == identifiant,
         ))

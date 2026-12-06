@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Accueil") }} — {{ tr("Fiches de révision") }}{% endblock %}
+{% block main_attributes %} class="page-catalogue"{% endblock %}
 {% block contenu %}
   <section class="intro intro-catalogue">
     <div>
       <p id="salut" class="salut"></p>
       <h1>{{ tr("Fiches de révision") }}</h1>
-      <p>{{ tr("Retrouve les fiches par cours ou recherche directement un sujet.") }}</p>
     </div>
     <a class="bouton" id="raccourci-publication" href="#publication" hidden>{{ tr("Publier une fiche") }}</a>
   </section>
@@ -13,13 +13,13 @@
   <div class="espace-fiches">
     {% include "filtres_fiches.html" %}
     <div class="colonne-fiches">
-      {% include "resultats_fiches.html" %}
+      {% with show_top = true %}{% include "resultats_fiches.html" %}{% endwith %}
       <section id="publication" class="panneau" hidden>
         <h2>{{ tr("Publier une fiche") }}</h2>
         <p id="invite-connexion" hidden>
           <a href="/auth/login-page?next=/accueil">{{ tr("Connecte-toi") }}</a> {{ tr("pour publier dans ce cours.") }}
         </p>
-        <!-- L'auteur n'est pas demandé : le serveur enregistre l'identifiant du compte. -->
+        <!-- The server records the signed-in account as the author. -->
         <form id="form-envoi" hidden>
           <label class="champ">{{ tr("Fichier") }}
             <input type="file" name="file" required

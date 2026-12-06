@@ -1,7 +1,9 @@
-/* Accueil : le cours choisi charge les fiches sans bouton intermédiaire. */
+/* Home shows the top sheets until a course or search is selected. */
 
 document.addEventListener("DOMContentLoaded", function () {
   const fichiers = document.getElementById("fichiers");
+  const heading = document.getElementById("titre-resultats");
+  const searchResults = document.getElementById("resultats");
   const formulaire = document.getElementById("form-envoi");
   const invite = document.getElementById("invite-connexion");
   const publication = document.getElementById("publication");
@@ -10,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let chargement = 0;
   let connecte = false;
 
-  function afficherZones() {
+  function updatePublicationVisibility() {
     const pret = Boolean(choix);
     publication.hidden = !pret;
     raccourci.hidden = !(pret && connecte);
@@ -20,58 +22,59 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.addEventListener("compte-connu", function (event) {
     connecte = Boolean(event.detail);
-    afficherZones();
+    updatePublicationVisibility();
   });
 
-  function cheminCours() {
+  function courseSheetsUrl() {
     return "/info/files/"
       + encodeURIComponent(choix.matiere) + "/"
       + encodeURIComponent(choix.classe) + "/"
       + encodeURIComponent(choix.specialite);
   }
 
-  function chargerFiches() {
+  function loadSheets() {
     const ticket = ++chargement;
+    const courseSelected = Boolean(choix);
+    const title = courseSelected ? tr("Fiches disponibles") : tr("Fiches les plus étoilées");
+    fichiers.dataset.defaultTitle = title;
+    if (searchResults.hidden) heading.textContent = title;
     fichiers.replaceChildren();
-    if (!choix) {
-      fichiers.textContent = tr("Choisis un cours pour afficher ses fiches.");
-      return;
-    }
     const attente = document.createElement("p");
     attente.className = "vide";
     attente.textContent = tr("Chargement des fiches…");
     fichiers.append(attente);
-    api(cheminCours()).then(function (reponse) {
+    api(courseSelected ? courseSheetsUrl() : "/info/top-sheets").then(function (reponse) {
       if (ticket !== chargement) return;
       fichiers.replaceChildren();
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Fiches indisponibles"), "erreur");
         return;
       }
       const liste = reponse.data.metadata || [];
       if (!liste.length) {
         const vide = document.createElement("p");
         vide.className = "vide";
-        vide.textContent = tr("Aucune fiche pour ce cours.");
+        vide.textContent = tr(courseSelected ? "Aucune fiche pour ce cours." : "Aucune fiche.");
         fichiers.append(vide);
         return;
       }
       liste.forEach(function (fiche) {
         if (!fiche || !fiche.id) return;
-        fichiers.append(carteFiche(fiche, []));
+        fichiers.append(buildSheetCard(fiche, []));
       });
     });
   }
 
-  monterRechercheFiches(document.getElementById("form-recherche"), document.getElementById("resultats"));
+  mountSheetSearch(document.getElementById("form-recherche"), document.getElementById("resultats"));
 
-  const selecteur = monterSelecteur(document.getElementById("selecteur"), {
+  const selecteur = mountCourseSelector(document.getElementById("selecteur"), {
     onChange: function (nouveau) {
       choix = nouveau;
-      afficherZones();
-      chargerFiches();
+      updatePublicationVisibility();
+      loadSheets();
     }
   });
+  loadSheets();
   selecteur.demarrer();
 
   formulaire.addEventListener("submit", function (event) {
@@ -90,12 +93,12 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Envoi impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Envoi impossible"), "erreur");
         return;
       }
       formulaire.reset();
-      afficherStatut("statut", tr("Fiche publiée."), "ok");
-      chargerFiches();
+      showStatus("statut", tr("Fiche publiée."), "ok");
+      loadSheets();
     });
   });
 });

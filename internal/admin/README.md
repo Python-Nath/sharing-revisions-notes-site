@@ -1,3 +1,3 @@
 # Administration
 
-Gestion des comptes et des fiches pour les administrateurs et le propriétaire. Les permissions sont également vérifiées côté serveur.
+Account and sheet management for administrators and the owner. Every action is checked by the server.

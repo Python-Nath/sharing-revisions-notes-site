@@ -1,3 +1,3 @@
-# Documentation GitHub Pages
+# GitHub Pages
 
-Documentation publiée sur GitHub Pages. Consulte [l’aperçu](apercu.md) pour les thèmes et les espaces du site.
+This directory contains the published [technical reference](index.html) and the [site screenshots](apercu.md).

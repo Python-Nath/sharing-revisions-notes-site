@@ -1,4 +1,4 @@
-"""Paramètres du site et assistant de première connexion."""
+"""Site preferences and the initial owner setup wizard."""
 
 from flask import Blueprint, jsonify, render_template, request, url_for
 from flask_jwt_extended import jwt_required

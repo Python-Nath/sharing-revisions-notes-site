@@ -1,4 +1,4 @@
-name: Tests Docker
+name: Docker tests
 
 on:
   push:
@@ -15,11 +15,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Construire l’image
+      - name: Build the image
         run: docker build --tag notes-test .
-      - name: Vérifier les parcours
+      - name: Run end-to-end flows
         run: docker run --rm notes-test python tests/test_flows.py
-      - name: Vérifier le démarrage et le volume persistant
+      - name: Verify startup and persistent volume
         env:
           SITE_IMAGE: notes-test
         run: |

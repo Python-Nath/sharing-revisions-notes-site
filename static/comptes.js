@@ -1,4 +1,4 @@
-/* Tableau des comptes. Les boutons affichés suivent le rôle, le serveur revérifie. */
+/* Render role-dependent actions and rely on the server to enforce permissions. */
 
 document.addEventListener("DOMContentLoaded", function () {
   const config = document.getElementById("comptes-config");
@@ -6,21 +6,21 @@ document.addEventListener("DOMContentLoaded", function () {
   const peutRoles = config.dataset.roles === "1";
   const proprietaire = config.dataset.owner === "1";
   const moi = config.dataset.moi;
-  const comptes = lireJson("comptes-data") || [];
+  const comptes = readJson("comptes-data") || [];
   const corps = document.getElementById("corps-comptes");
 
-  function dessiner(liste) {
+  function render(liste) {
     corps.replaceChildren();
-    liste.forEach(ajouterLigne);
+    liste.forEach(addRow);
   }
 
-  function cellule(texte) {
+  function buildTableCell(texte) {
     const td = document.createElement("td");
     td.textContent = texte;
     return td;
   }
 
-  function etiquette(texte, classe) {
+  function buildBadge(texte, classe) {
     const td = document.createElement("td");
     const contenu = document.createElement("span");
     contenu.className = "compte-etiquette " + classe;
@@ -29,13 +29,13 @@ document.addEventListener("DOMContentLoaded", function () {
     return td;
   }
 
-  function ajouterLigne(compte) {
+  function addRow(compte) {
     const ligne = document.createElement("tr");
     ligne.append(
-      cellule((compte.name || "") + " " + (compte.surname || "")),
-      cellule(compte.username || ""),
-      etiquette(libelleRole(compte.role), "compte-role-" + compte.role),
-      etiquette(compte.is_ban ? tr("Suspendu") : tr("Actif"), compte.is_ban ? "compte-suspendu" : "compte-actif")
+      buildTableCell((compte.name || "") + " " + (compte.surname || "")),
+      buildTableCell(compte.username || ""),
+      buildBadge(roleLabel(compte.role), "compte-role-" + compte.role),
+      buildBadge(compte.is_ban ? tr("Suspendu") : tr("Actif"), compte.is_ban ? "compte-suspendu" : "compte-actif")
     );
     const actions = document.createElement("td");
 
@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
           }).then(function (reponse) {
             enregistrer.disabled = false;
             if (!reponse.ok) {
-              afficherStatut("statut", reponse.data.error || tr("Changement impossible"), "erreur");
+              showStatus("statut", reponse.data.error || tr("Changement impossible"), "erreur");
               return;
             }
             window.location.reload();
@@ -89,6 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         const choix = document.createElement("details");
         choix.className = "menu-liste";
+        choix.name = "edition-role";
         const resume = document.createElement("summary");
         resume.textContent = tr("Changer le rôle");
         const barre = document.createElement("div");
@@ -115,7 +116,7 @@ document.addEventListener("DOMContentLoaded", function () {
             method: "POST"
           }).then(function (reponse) {
             if (!reponse.ok) {
-              afficherStatut("statut", reponse.data.error || tr("Action impossible"), "erreur");
+              showStatus("statut", reponse.data.error || tr("Action impossible"), "erreur");
               return;
             }
             window.location.reload();
@@ -135,7 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let delai = 0;
   let serie = 0;
 
-  function criteres() {
+  function searchCriteria() {
     const params = new URLSearchParams();
     if (!formulaire) return params;
     new FormData(formulaire).forEach(function (valeur, cle) {
@@ -145,12 +146,12 @@ document.addEventListener("DOMContentLoaded", function () {
     return params;
   }
 
-  function lancer() {
-    const params = criteres();
+  function runSearch() {
+    const params = searchCriteria();
     const ticket = ++serie;
     if (!params.toString()) {
-      dessiner(comptes);
-      afficherStatut("statut", "", "");
+      render(comptes);
+      showStatus("statut", "", "");
       return;
     }
     api(prefixe + "/comptes/recherche?" + params.toString()).then(function (reponse) {
@@ -160,11 +161,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
         return;
       }
-      dessiner(reponse.data.comptes || []);
-      afficherStatut(
+      render(reponse.data.comptes || []);
+      showStatus(
         "statut",
         reponse.data.tronque ? tr("Liste limitée aux 100 premiers comptes.") : "",
         reponse.data.tronque ? "ok" : ""
@@ -172,28 +173,28 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function bientot() {
+  function scheduleSearch() {
     window.clearTimeout(delai);
-    delai = window.setTimeout(lancer, 250);
+    delai = window.setTimeout(runSearch, 250);
   }
 
   if (formulaire) {
     formulaire.addEventListener("submit", function (event) {
       event.preventDefault();
       window.clearTimeout(delai);
-      lancer();
+      runSearch();
     });
     formulaire.querySelectorAll("input").forEach(function (champ) {
-      champ.addEventListener("input", bientot);
+      champ.addEventListener("input", scheduleSearch);
       champ.addEventListener("search", function () {
         window.clearTimeout(delai);
-        lancer();
+        runSearch();
       });
     });
     formulaire.querySelectorAll("select").forEach(function (champ) {
       champ.addEventListener("change", function () {
         window.clearTimeout(delai);
-        lancer();
+        runSearch();
       });
     });
   }
@@ -202,10 +203,10 @@ document.addEventListener("DOMContentLoaded", function () {
   if (tout) {
     tout.addEventListener("click", function () {
       if (formulaire) formulaire.reset();
-      dessiner(comptes);
-      afficherStatut("statut", "", "");
+      render(comptes);
+      showStatus("statut", "", "");
     });
   }
 
-  dessiner(comptes);
+  render(comptes);
 });

@@ -1,11 +1,8 @@
-"""Présentation publique d'un compte.
-
-Le mot de passe et les chemins internes ne sortent jamais d'ici.
-"""
+"""Public account profiles that omit passwords and internal paths."""
 
 
 def public_profile(user, include_status=False):
-    """Champs sûrs à montrer dans une page ou une réponse JSON."""
+    """Return fields safe for HTML and JSON responses."""
     profile = {
         "id": user.id,
         "name": user.name,
@@ -21,7 +18,7 @@ def public_profile(user, include_status=False):
 
 
 def list_profiles():
-    """Tous les comptes, triés par identifiant, pour les pages de gestion."""
+    """List accounts in username order for management views."""
     from internal.database.model import User
 
     users = User.query.order_by(User.username).all()

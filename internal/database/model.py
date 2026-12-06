@@ -1,8 +1,4 @@
-"""Modèle des comptes.
-
-Les fichiers eux-mêmes restent dans uploads/ et matiere/.
-Ici on ne garde que l'identité, le rôle, et la liste des fiches liées au compte.
-"""
+"""SQLite models for accounts, sessions, sheets, course categories, reports, and settings."""
 
 import uuid
 
@@ -13,12 +9,12 @@ db = SQLAlchemy()
 
 
 def generate_uuid():
-    """Identifiant de compte, distinct de l'identifiant d'une fiche."""
+    """Generate a unique account identifier separate from sheet identifiers."""
     return str(uuid.uuid4())
 
 
 class User(db.Model):
-    """Un élève, un modérateur, un administrateur ou le propriétaire."""
+    """An account with the student, moderator, administrator, or owner role."""
 
     __tablename__ = "users"
 
@@ -26,15 +22,14 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     surname = db.Column(db.String(100), nullable=False)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    # Hash Werkzeug, jamais le mot de passe en clair.
+    # Store only the Werkzeug password hash.
     password = db.Column(db.String(200), nullable=False)
-    # user, moderator, admin ou owner. La valeur est relue à chaque requête.
-    # Un index unique empêche d'enregistrer deux propriétaires.
+    # Read the role on each request. A unique index allows at most one owner.
     role = db.Column(db.String(20), nullable=False, default="user")
     is_ban = db.Column(db.Boolean, nullable=False, default=False)
-    # Vrai tant que le compte n'a pas choisi son mot de passe lui-même.
+    # Require an initial password change for newly provisioned accounts.
     must_change_password = db.Column(db.Boolean, nullable=False, default=True)
-    # Listes JSON : SQLAlchemy appelle list() et dict() pour chaque nouvelle ligne.
+    # SQLAlchemy creates new list and dict defaults for each row.
     download_ids = db.Column(db.JSON, nullable=True, default=list)
     download_metadatas = db.Column(db.JSON, nullable=True, default=dict)
     uploaded_files = db.Column(db.JSON, nullable=True, default=list)
@@ -47,7 +42,7 @@ class User(db.Model):
 
 
 class LoginFailure(db.Model):
-    """Échec d’authentification partagé entre les workers du serveur."""
+    """An authentication failure shared by all workers through SQLite."""
 
     __tablename__ = "login_failures"
 
@@ -57,10 +52,7 @@ class LoginFailure(db.Model):
 
 
 class Presence(db.Model):
-    """Session ouverte : un jeton émis à la connexion, jusqu'à expiration ou déconnexion.
-
-    Sert à l'audit du propriétaire. Le jti est celui du JWT, pas un second secret.
-    """
+    """A session tracked using the JWT ID, from sign-in until expiration or logout."""
 
     __tablename__ = "presences"
 
@@ -74,7 +66,7 @@ class Presence(db.Model):
 
 
 class Star(db.Model):
-    """Une étoile d'un compte sur une fiche. Une seule par couple compte/fiche."""
+    """One star per account and sheet."""
 
     __tablename__ = "stars"
     __table_args__ = (
@@ -88,11 +80,7 @@ class Star(db.Model):
 
 
 class Comment(db.Model):
-    """Retour sur une fiche.
-
-    audience : auteur (tous les élèves), equipe (modération), les_deux.
-    status : ouvert, puis pris par une seule personne, puis valide.
-    """
+    """Feedback on a sheet with a defined audience and a single handler. Existing audience and status keys are part of the stored data contract."""
 
     __tablename__ = "comments"
     __table_args__ = (
@@ -113,14 +101,14 @@ class Comment(db.Model):
     body = db.Column(db.String(2000), nullable=False)
     status = db.Column(db.String(20), nullable=False, default="ouvert")
     handler_id = db.Column(db.String(36), nullable=True, index=True)
-    # Vrai quand la personne qui suit le commentaire a ensuite modifié la fiche.
+    # Track whether the handler edited the sheet after claiming the comment.
     corrected = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False)
     updated_at = db.Column(db.DateTime, nullable=False)
 
 
 class IssueReport(db.Model):
-    """Signalement privé avec une capture facultative."""
+    """A private technical report with an optional image."""
 
     id = db.Column(db.String(36), primary_key=True, default=generate_uuid)
     author_id = db.Column(db.String(36), nullable=False)
@@ -133,7 +121,7 @@ class IssueReport(db.Model):
 
 
 class Course(db.Model):
-    """Catégorie disponible, même quand elle ne contient aucune fiche."""
+    """A course category that can exist without any sheets."""
 
     subject = db.Column(db.String(100), primary_key=True)
     school_class = db.Column(db.String(100), primary_key=True)
@@ -141,7 +129,7 @@ class Course(db.Model):
 
 
 class Sheet(db.Model):
-    """Fiche et document conservés dans la même transaction SQLite."""
+    """A sheet and its document stored in the same SQLite transaction."""
 
     id = db.Column(db.String(36), primary_key=True)
     owner_id = db.Column(db.String(36), db.ForeignKey("users.id"), index=True)
@@ -163,14 +151,14 @@ class SiteSetting(db.Model):
 
 
 class Appearance(db.Model):
-    """Le thème choisi par un compte, partagé avec ses autres appareils."""
+    """The account’s theme preference shared across its devices."""
 
     user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
     theme = db.Column(db.String(16), nullable=False)
 
 
 class LanguagePreference(db.Model):
-    """Langue de l’interface choisie dans les paramètres du compte."""
+    """The language selected in the account’s interface settings."""
 
     user_id = db.Column(db.String(36), db.ForeignKey("users.id"), primary_key=True)
     language = db.Column(db.String(8), nullable=False)

@@ -1,4 +1,4 @@
-"""Signalements privés destinés au propriétaire."""
+"""Private technical reports visible to the site owner."""
 
 import io
 

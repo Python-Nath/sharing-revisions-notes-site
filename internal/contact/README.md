@@ -1,3 +1,3 @@
-# Assistance
+# Technical reports
 
-Signalements techniques avec captures facultatives. La liste et les pièces jointes sont réservées au propriétaire.
+Authenticated reports can include a validated screenshot. Only the owner can open reports and attachments.

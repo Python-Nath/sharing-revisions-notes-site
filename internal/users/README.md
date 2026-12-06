@@ -1,3 +1,3 @@
-# Espace utilisateur
+# Personal workspace
 
-Fiches publiées, téléchargements et statistiques du compte connecté.
+Uploads, downloads, edits and the audit of the signed-in user’s sheets.

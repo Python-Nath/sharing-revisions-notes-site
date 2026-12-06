@@ -1,4 +1,4 @@
-"""Initialisation du catalogue et reprise explicite d'une installation historique."""
+"""Seed the course catalog and explicitly migrate a legacy installation."""
 
 import json
 from datetime import datetime, timezone
@@ -26,7 +26,7 @@ def _inside(path, parent):
 
 
 def import_legacy(root):
-    """Importe les anciens fichiers en une transaction, sans modifier la source."""
+    """Import legacy documents in one transaction while leaving original files intact."""
     root = root.resolve()
     courses = root / "matiere"
     uploads = root / "uploads"
@@ -104,7 +104,7 @@ def register_storage_commands(app):
     @app.cli.command("importer-ancien-site")
     @click.argument("source", type=click.Path(path_type=Path, exists=True, file_okay=False))
     def migrate_command(source):
-        """Importe les documents historiques dans la base déjà restaurée."""
+        """Import legacy documents into a database already restored from backup."""
         try:
             count = import_legacy(source)
         except (OSError, ValueError, UnicodeError) as error:
@@ -116,7 +116,7 @@ def register_storage_commands(app):
     @click.option("--identifiant", prompt=True)
     @click.password_option("--mot-de-passe", prompt="Mot de passe provisoire", confirmation_prompt=True)
     def create_owner(identifiant, mot_de_passe):
-        """Crée le premier propriétaire avec un mot de passe choisi sur le serveur."""
+        """Create the first owner using a temporary password chosen on the server."""
         from werkzeug.security import generate_password_hash
 
         username = identifiant.strip()

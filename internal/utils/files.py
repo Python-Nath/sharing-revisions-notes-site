@@ -1,4 +1,4 @@
-"""Publication, modification et téléchargement des fiches en SQLite."""
+"""Publish, edit, and download SQLite-backed sheets."""
 
 import uuid
 
@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.utils import secure_filename
 
 from internal.database.model import Comment, Sheet, Star, User, db
-from internal.utils.access import peut_gerer_fiche
+from internal.utils.access import can_manage_sheet
 from internal.utils.http import error_response
 from internal.utils.security import clean_text, is_uuid, stored_name, valid_category
 
@@ -96,7 +96,7 @@ def store_upload(user, subject, school_class, speciality, storage, title, descri
 
 
 def update_file(owner, file_id, form, storage, acteur=None):
-    if not peut_gerer_fiche(acteur, owner):
+    if not can_manage_sheet(acteur, owner):
         return jsonify(error="Accès refusé"), 403
     sheet = _sheet(file_id)
     if sheet is None or sheet.owner_id != owner.id:
@@ -137,7 +137,7 @@ def remove_file(acteur, file_id):
     owner, error = owner_of(file_id)
     if error:
         return error
-    if not peut_gerer_fiche(acteur, owner):
+    if not can_manage_sheet(acteur, owner):
         return jsonify(error="Accès refusé"), 403
     Star.query.filter_by(file_id=file_id).delete()
     Comment.query.filter_by(file_id=file_id).delete()

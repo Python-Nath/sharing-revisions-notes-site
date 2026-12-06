@@ -1,1 +1,1 @@
-"""Pages légales, publiques, sans lien avec les fiches."""
+"""Public legal information pages."""

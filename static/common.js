@@ -1,16 +1,12 @@
-const catalogueInterface = lireJson("catalogue-interface") || {};
+const catalogueInterface = readJson("catalogue-interface") || {};
 
 function tr(texte) {
   return typeof texte === "string" && Object.hasOwn(catalogueInterface, texte) ? catalogueInterface[texte] : texte;
 }
 
-/* Outils communs à toutes les pages.
+/* Shared page helpers. The session cookie is HttpOnly. Only the separate CSRF cookie is read for write requests. */
 
-   Le cookie de session est HttpOnly : ce script ne peut pas le lire.
-   Il envoie seulement le cookie CSRF, exigé par le serveur pour toute
-   action qui modifie quelque chose (publier, supprimer, suspendre). */
-
-function lireCookie(nom) {
+function readCookie(nom) {
   const morceaux = document.cookie.split(";");
   for (let i = 0; i < morceaux.length; i += 1) {
     const partie = morceaux[i].trim();
@@ -27,7 +23,7 @@ function api(chemin, options) {
   const methode = options.method || "GET";
   const entetes = { Accept: "application/json" };
   if (methode !== "GET" && methode !== "HEAD") {
-    const jeton = lireCookie("csrf_access_token");
+    const jeton = readCookie("csrf_access_token");
     if (jeton) entetes["X-CSRF-TOKEN"] = jeton;
   }
   let corps;
@@ -68,7 +64,7 @@ function api(chemin, options) {
   });
 }
 
-function afficherStatut(id, message, type) {
+function showStatus(id, message, type) {
   const zone = document.getElementById(id);
   if (!zone) return;
   zone.textContent = message || "";
@@ -76,34 +72,34 @@ function afficherStatut(id, message, type) {
   if (type) zone.classList.add(type);
 }
 
-function lienEspace(role) {
+function workspaceUrl(role) {
   if (role === "owner") return "/owner/audit";
   if (role === "admin") return "/admin/dashboard";
   if (role === "moderator") return "/moderator/dashboard";
   return "/users/dashboard";
 }
 
-function destinationSure(role, chemin) {
-  if (!chemin || chemin === "/accueil" || chemin === "/auth/login-page") return lienEspace(role);
-  if (chemin.indexOf("/owner") === 0 && role !== "owner") return lienEspace(role);
-  if (chemin.indexOf("/admin") === 0 && role !== "admin" && role !== "owner") return lienEspace(role);
+function safeDestination(role, chemin) {
+  if (!chemin || chemin === "/accueil" || chemin === "/auth/login-page") return workspaceUrl(role);
+  if (chemin.indexOf("/owner") === 0 && role !== "owner") return workspaceUrl(role);
+  if (chemin.indexOf("/admin") === 0 && role !== "admin" && role !== "owner") return workspaceUrl(role);
   if (chemin.indexOf("/moderator") === 0 && role !== "moderator" && role !== "admin" && role !== "owner") {
-    return lienEspace(role);
+    return workspaceUrl(role);
   }
   if (chemin.indexOf("/users") === 0 && role !== "user" && role !== "moderator" && role !== "admin" && role !== "owner") {
-    return lienEspace(role);
+    return workspaceUrl(role);
   }
   return chemin;
 }
 
-function libelleRole(role) {
+function roleLabel(role) {
   if (role === "owner") return tr("Propriétaire");
   if (role === "admin") return tr("Administrateur");
   if (role === "moderator") return tr("Modérateur");
   return tr("Élève");
 }
 
-function lireJson(id) {
+function readJson(id) {
   const zone = document.getElementById(id);
   if (!zone) return null;
   try {
@@ -113,14 +109,14 @@ function lireJson(id) {
   }
 }
 
-function libelleAudience(audience) {
+function audienceLabel(audience) {
   if (audience === "auteur") return tr("Pour tous les utilisateurs");
   if (audience === "equipe") return tr("Pour l'équipe");
   if (audience === "les_deux") return tr("Pour les utilisateurs et l'équipe");
   return "";
 }
 
-function libelleStatutCommentaire(commentaire) {
+function commentStatusLabel(commentaire) {
   if (commentaire.statut === "valide") {
     return tr("Validé") + (commentaire.responsable ? (" " + tr("par") + " ") + commentaire.responsable : "");
   }
@@ -130,7 +126,7 @@ function libelleStatutCommentaire(commentaire) {
   return tr("En attente");
 }
 
-function messageLocal(zone, texte, type) {
+function showInlineStatus(zone, texte, type) {
   let paragraphe = zone.querySelector(".statut-local");
   if (!paragraphe) {
     paragraphe = document.createElement("p");
@@ -143,43 +139,43 @@ function messageLocal(zone, texte, type) {
   if (type) paragraphe.classList.add(type);
 }
 
-function allerConnexion() {
+function goToLogin() {
   const retour = window.location.pathname + window.location.search;
   window.location.assign("/auth/login-page?next=" + encodeURIComponent(retour));
 }
 
-function boutonEtoile(fiche) {
+function buildStarButton(fiche) {
   const bouton = document.createElement("button");
   bouton.type = "button";
   bouton.className = "bouton bouton-secondaire etoile";
 
-  function libelle(nombre, actif) {
+  function formatLabel(nombre, actif) {
     const compte = Number(nombre) || 0;
     bouton.textContent = (actif ? "★ " : "☆ ") + compte;
     bouton.setAttribute("aria-pressed", actif ? "true" : "false");
     bouton.setAttribute("aria-label", actif ? tr("Retirer mon étoile") : tr("Mettre une étoile"));
   }
 
-  libelle(fiche.etoiles, fiche.etoile_moi);
+  formatLabel(fiche.etoiles, fiche.etoile_moi);
   bouton.addEventListener("click", function () {
     bouton.disabled = true;
     api("/fiches/" + encodeURIComponent(fiche.id) + "/etoile", { method: "POST" }).then(function (reponse) {
       bouton.disabled = false;
       if (reponse.status === 401) {
-        allerConnexion();
+        goToLogin();
         return;
       }
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Étoile impossible"), "erreur");
+        showStatus("statut", reponse.data.error || tr("Étoile impossible"), "erreur");
         return;
       }
-      libelle(reponse.data.etoiles, reponse.data.etoile);
+      formatLabel(reponse.data.etoiles, reponse.data.etoile);
     });
   });
   return bouton;
 }
 
-function dessinerCommentaires(fiche, panneau) {
+function renderComments(fiche, panneau) {
   panneau.replaceChildren();
   const attente = document.createElement("p");
   attente.className = "vide";
@@ -196,7 +192,7 @@ function dessinerCommentaires(fiche, panneau) {
       return;
     }
     if (!reponse.ok) {
-      messageLocal(panneau, reponse.data.error || tr("Commentaires indisponibles"), "erreur");
+      showInlineStatus(panneau, reponse.data.error || tr("Commentaires indisponibles"), "erreur");
       return;
     }
 
@@ -237,15 +233,15 @@ function dessinerCommentaires(fiche, panneau) {
       }).then(function (creation) {
         envoyer.disabled = false;
         if (creation.status === 401) {
-          allerConnexion();
+          goToLogin();
           return;
         }
         if (!creation.ok) {
-          messageLocal(panneau, creation.data.error || tr("Commentaire refusé"), "erreur");
+          showInlineStatus(panneau, creation.data.error || tr("Commentaire refusé"), "erreur");
           return;
         }
         texte.value = "";
-        dessinerCommentaires(fiche, panneau);
+        renderComments(fiche, panneau);
       });
     });
     panneau.append(form);
@@ -263,7 +259,7 @@ function dessinerCommentaires(fiche, panneau) {
       article.className = "commentaire";
       const titre = document.createElement("p");
       titre.className = "meta";
-      titre.textContent = (commentaire.auteur || tr("Compte")) + " · " + libelleAudience(commentaire.audience) + " · " + libelleStatutCommentaire(commentaire);
+      titre.textContent = (commentaire.auteur || tr("Compte")) + " · " + audienceLabel(commentaire.audience) + " · " + commentStatusLabel(commentaire);
       const corps = document.createElement("p");
       corps.textContent = commentaire.texte || "";
       article.append(titre, corps);
@@ -279,10 +275,10 @@ function dessinerCommentaires(fiche, panneau) {
           }).then(function (suite) {
             if (!suite.ok) {
               prendre.disabled = false;
-              messageLocal(panneau, suite.data.error || tr("Prise en charge impossible"), "erreur");
+              showInlineStatus(panneau, suite.data.error || tr("Prise en charge impossible"), "erreur");
               return;
             }
-            dessinerCommentaires(fiche, panneau);
+            renderComments(fiche, panneau);
           });
         });
         article.append(prendre);
@@ -306,10 +302,10 @@ function dessinerCommentaires(fiche, panneau) {
           }).then(function (suite) {
             if (!suite.ok) {
               retirer.disabled = false;
-              messageLocal(panneau, suite.data.error || tr("Retrait impossible"), "erreur");
+              showInlineStatus(panneau, suite.data.error || tr("Retrait impossible"), "erreur");
               return;
             }
-            dessinerCommentaires(fiche, panneau);
+            renderComments(fiche, panneau);
           });
         });
         article.append(retirer);
@@ -326,10 +322,10 @@ function dessinerCommentaires(fiche, panneau) {
           }).then(function (suite) {
             if (!suite.ok) {
               valider.disabled = false;
-              messageLocal(panneau, suite.data.error || tr("Validation impossible"), "erreur");
+              showInlineStatus(panneau, suite.data.error || tr("Validation impossible"), "erreur");
               return;
             }
-            dessinerCommentaires(fiche, panneau);
+            renderComments(fiche, panneau);
           });
         });
         article.append(valider);
@@ -339,7 +335,7 @@ function dessinerCommentaires(fiche, panneau) {
   });
 }
 
-function zoneCommentaires(fiche) {
+function buildCommentsPanel(fiche) {
   const bloc = document.createElement("div");
   bloc.className = "commentaires";
   const ouvrir = document.createElement("button");
@@ -350,15 +346,15 @@ function zoneCommentaires(fiche) {
   ouvrir.addEventListener("click", function () {
     panneau.hidden = !panneau.hidden;
     ouvrir.setAttribute("aria-expanded", panneau.hidden ? "false" : "true");
-    if (!panneau.hidden) dessinerCommentaires(fiche, panneau);
+    if (!panneau.hidden) renderComments(fiche, panneau);
   });
   ouvrir.setAttribute("aria-expanded", "false");
   bloc.append(panneau);
   return { bloc: bloc, ouvrir: ouvrir };
 }
 
-/* Carte d'une fiche. Le texte vient de textContent, jamais de innerHTML. */
-function carteFiche(fiche, actions) {
+/* Render a sheet card with textContent for user text. */
+function buildSheetCard(fiche, actions) {
   const carte = document.createElement("article");
   carte.className = "fiche";
 
@@ -380,7 +376,7 @@ function carteFiche(fiche, actions) {
 
   const barre = document.createElement("div");
   barre.className = "barre-fiche";
-  if (fiche.id) barre.append(boutonEtoile(fiche));
+  if (fiche.id) barre.append(buildStarButton(fiche));
   const menu = document.createElement("details");
   menu.className = "menu-liste";
   const resume = document.createElement("summary");
@@ -414,7 +410,7 @@ function carteFiche(fiche, actions) {
     signaler.href = "/communaute/signaler?sheet_id=" + encodeURIComponent(fiche.id);
     signaler.textContent = tr("Signaler la fiche");
     panneau.append(signaler);
-    const commentaires = zoneCommentaires(fiche);
+    const commentaires = buildCommentsPanel(fiche);
     panneau.append(commentaires.ouvrir);
     carte.append(titre, meta, description, fichier, barre, commentaires.bloc);
   } else {
@@ -425,29 +421,28 @@ function carteFiche(fiche, actions) {
   return carte;
 }
 
-function supprimerFiche(url) {
+function deleteSheet(url) {
   if (!window.confirm(tr("Supprimer cette fiche ? Cette action est définitive."))) return;
   api(url, { method: "DELETE" }).then(function (reponse) {
     if (!reponse.ok) {
-      afficherStatut("statut", reponse.data.error || tr("Suppression impossible"), "erreur");
+      showStatus("statut", reponse.data.error || tr("Suppression impossible"), "erreur");
       return;
     }
-    /* Recharge toute la page : un lien de téléchargement encore affiché
-       pointerait vers une fiche qui n'existe plus. */
+    /* Reload so a deleted document cannot leave a stale download link on screen. */
     sessionStorage.setItem("flash", tr("Fiche supprimée."));
     window.location.reload();
   });
 }
 
-/* Recherche de fiches. Le tri suit la frappe et les listes, sans bouton. */
-function monterRechercheFiches(formulaire, zone, actionsPour) {
+/* Filter sheets as the user types or changes a control. */
+function mountSheetSearch(formulaire, zone, actionsPour) {
   if (!formulaire || !zone) return;
   const fichesCours = document.getElementById("fichiers");
   const titre = document.getElementById("titre-resultats");
   let delai = 0;
   let serie = 0;
 
-  function criteres() {
+  function searchCriteria() {
     const params = new URLSearchParams();
     new FormData(formulaire).forEach(function (valeur, cle) {
       const texte = String(valeur || "").trim();
@@ -457,13 +452,13 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     return params;
   }
 
-  function peindre(reponse) {
+  function renderSearchResults(reponse) {
     zone.replaceChildren();
     if (!reponse.ok) {
-      afficherStatut("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
+      showStatus("statut", reponse.data.error || tr("Recherche impossible"), "erreur");
       return;
     }
-    afficherStatut("statut", "", "");
+    showStatus("statut", "", "");
     const liste = reponse.data.fiches || [];
     if (!liste.length) {
       const vide = document.createElement("p");
@@ -474,7 +469,7 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     }
     liste.forEach(function (fiche) {
       if (!fiche || !fiche.id) return;
-      zone.append(carteFiche(fiche, actionsPour ? actionsPour(fiche) : []));
+      zone.append(buildSheetCard(fiche, actionsPour ? actionsPour(fiche) : []));
     });
     if (reponse.data.tronque) {
       const suite = document.createElement("p");
@@ -484,17 +479,21 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     }
   }
 
-  function lancer() {
-    const params = criteres();
+  function runSearch() {
+    const params = searchCriteria();
     const ticket = ++serie;
     const rechercheActive = Boolean(params.toString());
     zone.hidden = !rechercheActive;
     if (fichesCours) fichesCours.hidden = rechercheActive;
-    if (titre) titre.textContent = rechercheActive ? tr("Résultats de la recherche") : tr("Fiches disponibles");
+    if (titre) {
+      titre.textContent = rechercheActive
+        ? tr("Résultats de la recherche")
+        : fichesCours?.dataset.defaultTitle || tr("Fiches disponibles");
+    }
     if (!rechercheActive) {
       zone.replaceChildren();
       zone.removeAttribute("aria-busy");
-      afficherStatut("statut", "", "");
+      showStatus("statut", "", "");
       return;
     }
     zone.textContent = tr("Recherche en cours…");
@@ -502,41 +501,41 @@ function monterRechercheFiches(formulaire, zone, actionsPour) {
     api("/info/recherche?" + params.toString()).then(function (reponse) {
       if (ticket !== serie) return;
       zone.removeAttribute("aria-busy");
-      peindre(reponse);
+      renderSearchResults(reponse);
     });
   }
 
-  function bientot() {
+  function scheduleSearch() {
     window.clearTimeout(delai);
-    delai = window.setTimeout(lancer, 250);
+    delai = window.setTimeout(runSearch, 250);
   }
 
   formulaire.addEventListener("submit", function (event) {
     event.preventDefault();
     window.clearTimeout(delai);
-    lancer();
+    runSearch();
   });
   formulaire.addEventListener("reset", function () {
     window.clearTimeout(delai);
-    delai = window.setTimeout(lancer, 0);
+    delai = window.setTimeout(runSearch, 0);
   });
   formulaire.querySelectorAll("input").forEach(function (champ) {
-    champ.addEventListener("input", bientot);
+    champ.addEventListener("input", scheduleSearch);
     champ.addEventListener("search", function () {
       window.clearTimeout(delai);
-      lancer();
+      runSearch();
     });
   });
   formulaire.querySelectorAll("select").forEach(function (champ) {
     champ.addEventListener("change", function () {
       window.clearTimeout(delai);
-      lancer();
+      runSearch();
     });
   });
 }
 
-/* Trois listes reliées à /info/matiere, /info/classe et /info/specialite. */
-function monterSelecteur(racine, options) {
+/* Load subjects, classes, and specializations from the existing catalog endpoints. */
+function mountCourseSelector(racine, options) {
   options = options || {};
   const etat = { matiere: "", classe: "", specialite: "" };
   let valeurs = options.valeurs || null;
@@ -548,7 +547,7 @@ function monterSelecteur(racine, options) {
     }
   }
 
-  function creerSelect(etiquette) {
+  function createSelect(etiquette) {
     const bloc = document.createElement("label");
     bloc.className = "champ";
     const span = document.createElement("span");
@@ -559,7 +558,7 @@ function monterSelecteur(racine, options) {
     return select;
   }
 
-  function vider(select, libelle) {
+  function clearOptions(select, libelle) {
     select.replaceChildren();
     const option = document.createElement("option");
     option.value = "";
@@ -567,8 +566,8 @@ function monterSelecteur(racine, options) {
     select.append(option);
   }
 
-  function remplir(select, noms, libelle) {
-    vider(select, libelle);
+  function fillOptions(select, noms, libelle) {
+    clearOptions(select, libelle);
     (noms || []).forEach(function (nom) {
       const option = document.createElement("option");
       option.value = nom;
@@ -577,14 +576,14 @@ function monterSelecteur(racine, options) {
     });
   }
 
-  const selectMatiere = creerSelect(tr("Matière"));
-  const selectClasse = creerSelect(tr("Classe"));
-  const selectSpecialite = creerSelect(tr("Spécialité"));
+  const selectMatiere = createSelect(tr("Matière"));
+  const selectClasse = createSelect(tr("Classe"));
+  const selectSpecialite = createSelect(tr("Spécialité"));
   selectClasse.disabled = true;
   selectSpecialite.disabled = true;
 
-  function valeurUnique(select) {
-    /* Un seul vrai choix : on le prend, le placeholder ne compte pas. */
+  function onlyAvailableOption(select) {
+    /* Automatically select the only available option without counting the placeholder. */
     let seule = "";
     let nombre = 0;
     for (let i = 0; i < select.options.length; i += 1) {
@@ -596,23 +595,23 @@ function monterSelecteur(racine, options) {
     return nombre === 1 ? seule : "";
   }
 
-  function choixComplet() {
+  function completeCourse() {
     if (!etat.matiere || !etat.classe || !etat.specialite) return null;
     return { matiere: etat.matiere, classe: etat.classe, specialite: etat.specialite };
   }
 
-  function notifier() {
-    const choix = choixComplet();
+  function notifySelection() {
+    const choix = completeCourse();
     if (choix) sessionStorage.setItem("fiche-cours", JSON.stringify(choix));
     if (options.onChange) options.onChange(choix);
   }
 
-  function chargerSpecialites() {
-    vider(selectSpecialite, tr("Choisir une spécialité"));
+  function loadSpecializations() {
+    clearOptions(selectSpecialite, tr("Choisir une spécialité"));
     selectSpecialite.disabled = true;
     etat.specialite = "";
     if (!etat.classe) {
-      notifier();
+      notifySelection();
       return Promise.resolve();
     }
     const url = "/info/specialite/"
@@ -620,11 +619,11 @@ function monterSelecteur(racine, options) {
       + encodeURIComponent(etat.classe);
     return api(url).then(function (reponse) {
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Spécialités indisponibles"), "erreur");
-        notifier();
+        showStatus("statut", reponse.data.error || tr("Spécialités indisponibles"), "erreur");
+        notifySelection();
         return;
       }
-      remplir(selectSpecialite, reponse.data.specialite, tr("Choisir une spécialité"));
+      fillOptions(selectSpecialite, reponse.data.specialite, tr("Choisir une spécialité"));
       selectSpecialite.disabled = false;
       if (valeurs && valeurs.specialite) {
         selectSpecialite.value = valeurs.specialite;
@@ -632,100 +631,100 @@ function monterSelecteur(racine, options) {
         valeurs = null;
       }
       if (!etat.specialite) {
-        const seule = valeurUnique(selectSpecialite);
+        const seule = onlyAvailableOption(selectSpecialite);
         if (seule) {
           selectSpecialite.value = seule;
           etat.specialite = seule;
         }
       }
-      notifier();
+      notifySelection();
     });
   }
 
-  function chargerClasses() {
-    vider(selectClasse, tr("Choisir une classe"));
-    vider(selectSpecialite, tr("Choisir une spécialité"));
+  function loadGrades() {
+    clearOptions(selectClasse, tr("Choisir une classe"));
+    clearOptions(selectSpecialite, tr("Choisir une spécialité"));
     selectClasse.disabled = true;
     selectSpecialite.disabled = true;
     etat.classe = "";
     etat.specialite = "";
     if (!etat.matiere) {
-      notifier();
+      notifySelection();
       return Promise.resolve();
     }
     return api("/info/classe/" + encodeURIComponent(etat.matiere)).then(function (reponse) {
       if (!reponse.ok) {
-        afficherStatut("statut", reponse.data.error || tr("Classes indisponibles"), "erreur");
-        notifier();
+        showStatus("statut", reponse.data.error || tr("Classes indisponibles"), "erreur");
+        notifySelection();
         return;
       }
-      remplir(selectClasse, reponse.data.classe, tr("Choisir une classe"));
+      fillOptions(selectClasse, reponse.data.classe, tr("Choisir une classe"));
       selectClasse.disabled = false;
       if (valeurs && valeurs.classe) {
         selectClasse.value = valeurs.classe;
         if (selectClasse.value) {
           etat.classe = valeurs.classe;
-          return chargerSpecialites();
+          return loadSpecializations();
         }
         valeurs = null;
       }
-      const seuleClasse = valeurUnique(selectClasse);
+      const seuleClasse = onlyAvailableOption(selectClasse);
       if (seuleClasse) {
         selectClasse.value = seuleClasse;
         etat.classe = seuleClasse;
-        return chargerSpecialites();
+        return loadSpecializations();
       }
-      notifier();
+      notifySelection();
     });
   }
 
   selectMatiere.addEventListener("change", function () {
     etat.matiere = selectMatiere.value;
     valeurs = null;
-    chargerClasses();
+    loadGrades();
   });
   selectClasse.addEventListener("change", function () {
     etat.classe = selectClasse.value;
     valeurs = null;
-    chargerSpecialites();
+    loadSpecializations();
   });
   selectSpecialite.addEventListener("change", function () {
     etat.specialite = selectSpecialite.value;
-    notifier();
+    notifySelection();
   });
 
   return {
-    lire: choixComplet,
+    lire: completeCourse,
     demarrer: function () {
-      vider(selectMatiere, tr("Choisir une matière"));
-      vider(selectClasse, tr("Choisir une classe"));
-      vider(selectSpecialite, tr("Choisir une spécialité"));
+      clearOptions(selectMatiere, tr("Choisir une matière"));
+      clearOptions(selectClasse, tr("Choisir une classe"));
+      clearOptions(selectSpecialite, tr("Choisir une spécialité"));
       return api("/info/matiere").then(function (reponse) {
         if (!reponse.ok) {
-          afficherStatut("statut", reponse.data.error || tr("Matières indisponibles"), "erreur");
+          showStatus("statut", reponse.data.error || tr("Matières indisponibles"), "erreur");
           return;
         }
-        remplir(selectMatiere, reponse.data.matiere, tr("Choisir une matière"));
+        fillOptions(selectMatiere, reponse.data.matiere, tr("Choisir une matière"));
         if (valeurs && valeurs.matiere) {
           selectMatiere.value = valeurs.matiere;
           if (selectMatiere.value) {
             etat.matiere = valeurs.matiere;
-            return chargerClasses();
+            return loadGrades();
           }
           valeurs = null;
         }
-        const seuleMatiere = valeurUnique(selectMatiere);
+        const seuleMatiere = onlyAvailableOption(selectMatiere);
         if (seuleMatiere) {
           selectMatiere.value = seuleMatiere;
           etat.matiere = seuleMatiere;
-          return chargerClasses();
+          return loadGrades();
         }
       });
     }
   };
 }
 
-function remplirNavigation() {
+function renderNavigation() {
   const zone = document.getElementById("nav-compte");
   if (!zone) return;
   api("/auth/me").then(function (reponse) {
@@ -750,7 +749,7 @@ function remplirNavigation() {
       panneauCompte.className = "menu-panneau";
       if (!compte.must_change_password) {
         const espace = document.createElement("a");
-        espace.href = lienEspace(compte.role);
+        espace.href = workspaceUrl(compte.role);
         espace.textContent = tr("Mon espace");
         const motDePasse = document.createElement("a");
         motDePasse.href = "/auth/mot-de-passe";
@@ -795,7 +794,7 @@ function remplirNavigation() {
   });
 }
 
-function fermerMenusAuChoix() {
+function closeMenusOnAction() {
   document.addEventListener("click", function (event) {
     const choix = event.target.closest(".menu-panneau a, .menu-panneau button");
     if (!choix) return;
@@ -804,7 +803,7 @@ function fermerMenusAuChoix() {
   });
 }
 
-function preparerCookies() {
+function initializeCookieNotice() {
   const bandeau = document.getElementById("banniere-cookies");
   const bouton = document.getElementById("cookies-ok");
   if (!bandeau || !bouton) return;
@@ -817,13 +816,13 @@ function preparerCookies() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  remplirNavigation();
-  preparerCookies();
-  fermerMenusAuChoix();
+  renderNavigation();
+  initializeCookieNotice();
+  closeMenusOnAction();
   const flash = sessionStorage.getItem("flash");
   if (!flash) return;
   sessionStorage.removeItem("flash");
-  afficherStatut("statut", flash, "ok");
+  showStatus("statut", flash, "ok");
 });
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -844,7 +843,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (reponse.ok) formulaire.reset();
-      messageLocal(formulaire, reponse.data.message || reponse.data.error || tr("Action impossible."), reponse.ok ? "ok" : "erreur");
+      showInlineStatus(formulaire, reponse.data.message || reponse.data.error || tr("Action impossible."), reponse.ok ? "ok" : "erreur");
     });
   });
 });

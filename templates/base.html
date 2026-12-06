@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <!-- Le lien d'évitement sert à sauter le menu au clavier. -->
+  <!-- The skip link lets keyboard users bypass navigation. -->
   <a class="passer" href="#contenu">{{ tr("Aller au contenu") }}</a>
   <header class="barre">
     <a class="marque" href="/accueil">
@@ -20,7 +20,7 @@
       <span id="nav-compte"></span>
     </nav>
   </header>
-  <main id="contenu">
+  <main id="contenu"{% block main_attributes %}{% endblock %}>
     {% block contenu %}{% endblock %}
   </main>
   <footer class="pied">

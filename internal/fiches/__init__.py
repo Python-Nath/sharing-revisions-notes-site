@@ -1,1 +1,1 @@
-"""Actions d'un compte sur une fiche : étoile et commentaires."""
+"""Sheet interactions including stars and comments."""

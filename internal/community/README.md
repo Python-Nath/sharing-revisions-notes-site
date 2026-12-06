@@ -1,3 +1,3 @@
-# Communauté et modération
+# Community moderation
 
-Signalements de comptes ou de fiches, décisions de modération, messages privés et notifications. Chaque boîte de réception est réservée à son compte.
+Account and sheet reports, warnings and private messages between the site team and members.
