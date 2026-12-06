@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Mot de passe") }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="panneau etroit">
+  <section class="panneau etroit panneau-formulaire">
     {% if obligatoire %}
       <h1>{{ tr("Choisis ton mot de passe") }}</h1>
       <p>{{ tr("C'est ta première connexion. Le mot de passe reçu au départ doit être remplacé avant d'ouvrir les fiches.") }}</p>

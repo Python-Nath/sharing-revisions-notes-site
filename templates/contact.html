@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Signaler un problème") }} {% endblock %}
 {% block contenu %}
-  <section class="panneau">
+  <section class="panneau etroit panneau-formulaire">
     <h1>{{ tr("Signaler un problème") }}</h1>
     <p>{{ tr("Ton signalement sera visible par le propriétaire.") }}</p>
     <form action="{{ url_for('contact.submit_contact') }}" method="post" enctype="multipart/form-data" class="formulaire" data-api-form>

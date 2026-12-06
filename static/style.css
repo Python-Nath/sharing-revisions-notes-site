@@ -162,33 +162,152 @@ main {
 
 .etroit { width: min(100%, 34rem); margin-left: auto; margin-right: auto; }
 
-.selecteur, .champ { display: grid; gap: 0.35rem; }
+.selecteur, .champ { display: grid; gap: 0.45rem; }
 
 .selecteur { gap: 0.9rem; }
 
-.champ { margin: 0.8rem 0; }
+.champ {
+  min-width: 0;
+  margin: 0.85rem 0;
+  color: var(--encre);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
 
-input, select, textarea {
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--trait);
-  border-radius: 10px;
-  background: var(--surface);
+:where(input, select, textarea) {
   color: var(--encre);
   font: inherit;
-  transition: border-color var(--duree) ease, box-shadow var(--duree) ease;
+  font-size: 1rem;
+  font-weight: 400;
+  accent-color: var(--foret);
 }
 
-textarea { resize: vertical; }
-
-input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: 0.62rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--trait) 82%, var(--encre));
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--surface) 96%, var(--papier));
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--encre) 6%, transparent);
+  transition: background-color var(--duree) ease, border-color var(--duree) ease, box-shadow var(--duree) ease;
 }
 
-input:focus, select:focus, textarea:focus {
+:where(select) { padding-inline-end: 1.65rem; }
+:where(textarea) { min-height: 6rem; resize: vertical; }
+:where(input, textarea)::placeholder { color: var(--encre-douce); opacity: 1; }
+
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):hover:enabled {
   border-color: var(--foret);
-  box-shadow: 0 0 0 4px var(--accent-doux);
+}
+
+:where(input, select, textarea):focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):focus {
+  border-color: var(--foret);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-doux);
+}
+
+:where(input, select, textarea):user-invalid,
+:where(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger); }
+:where(input, select, textarea):disabled { opacity: 0.65; cursor: not-allowed; }
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+input[type="file"] {
+  padding: 0.38rem 0.55rem;
+  border-style: dashed;
+  cursor: pointer;
+}
+
+input::file-selector-button {
+  margin-inline-end: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  color: var(--foret-fonce);
+  background: var(--accent-doux);
+  border: 1px solid var(--ligne);
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.aide-champ { color: var(--encre-douce); font-size: 0.85rem; font-weight: 400; }
+
+.panneau-formulaire { padding: clamp(1.05rem, 3vw, 2rem); }
+.panneau-formulaire > h1 { margin-top: 0; }
+
+.formulaire-compte {
+  max-width: 50rem;
+  margin-inline: auto;
+  padding: 0;
+  overflow: clip;
+}
+
+.formulaire-entete {
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border-bottom: 1px solid var(--ligne);
+  background: linear-gradient(118deg, var(--accent-doux), var(--carte) 85%);
+}
+
+.formulaire-entete h1 {
+  margin: 0.65rem 0 0;
+  font-size: clamp(1.85rem, 4vw, 2.65rem);
+  letter-spacing: -0.025em;
+}
+
+.formulaire-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-underline-offset: 0.18em;
+}
+
+.formulaire-retour::before {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+}
+
+.formulaire-champs,
+.formulaire-actions { padding: clamp(1.15rem, 4vw, 1.9rem); }
+.formulaire-champs { display: grid; gap: 1rem 1.25rem; }
+.formulaire-champs .champ { margin: 0; align-content: start; }
+
+.formulaire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  align-items: center;
+  padding-block: 0.95rem;
+  border-top: 1px solid var(--ligne);
+  background: color-mix(in srgb, var(--carte) 65%, var(--papier));
+}
+
+.formulaire-actions .statut { flex: 1 1 15rem; margin: 0; }
+
+@media (min-width: 40rem) {
+  .formulaire-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .champ-large { grid-column: 1 / -1; }
+}
+
+@media (max-width: 34rem) {
+  .formulaire-actions .bouton { width: 100%; }
 }
 
 .bouton, button.bouton {
@@ -273,7 +392,7 @@ input:focus, select:focus, textarea:focus {
 
 .recherche {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 0.6rem 0.8rem;
   align-items: end;
 }
@@ -441,7 +560,7 @@ table.comptes {
   padding: 0.55rem;
 }
 
-.form-role-compte select { min-width: 8rem; width: auto; font-size: 0.85rem; padding: 0.35rem; }
+.form-role-compte select { min-width: 8rem; min-height: 2.25rem; width: auto; font-size: 0.85rem; padding: 0.35rem; }
 .form-role-compte .bouton { width: auto; }
 
 .pied {

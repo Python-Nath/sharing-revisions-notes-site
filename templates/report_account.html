@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Signaler un compte ou une fiche") }}{% endblock %}
 {% block contenu %}
-<section class="panneau etroit">
+<section class="panneau etroit panneau-formulaire">
   <h1>{{ tr("Signaler un compte ou une fiche") }}</h1>
   <form method="post" data-api-form>
     {% if sheet %}

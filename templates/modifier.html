@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr(titre) }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="panneau etroit">
+  <section class="panneau etroit panneau-formulaire">
     <h1>{{ tr(titre) }}</h1>
     <p>{{ tr("Auteur enregistré :") }} {{ metadata.author }}</p>
     <form id="form-modifier" data-save-url="{{ save_url }}" data-retour-url="{{ retour_url }}">

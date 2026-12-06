@@ -1,28 +1,43 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Modifier un compte") if compte else tr("Créer un compte") }}{% endblock %}
 {% block contenu %}
-  <section class="panneau">
-    <h1>{{ tr("Modifier un compte") if compte else tr("Créer un compte") }}</h1>
-    <a href="{{ url_for('admin.comptes_page') }}">{{ tr("Retour aux comptes") }}</a>
+  <section class="panneau formulaire-compte">
+    <header class="formulaire-entete">
+      <a class="formulaire-retour" href="{{ url_for('admin.comptes_page') }}">{{ tr("Retour aux comptes") }}</a>
+      <h1>{{ tr("Modifier un compte") if compte else tr("Créer un compte") }}</h1>
+    </header>
     <form method="post" class="formulaire" data-api-form>
-      <label class="champ">{{ tr("Prénom") }} <input name="name" maxlength="100" required value="{{ compte.name if compte else '' }}"></label>
-      <label class="champ">{{ tr("Nom") }} <input name="surname" maxlength="100" required value="{{ compte.surname if compte else '' }}"></label>
-      <label class="champ">{{ tr("Identifiant") }} <input name="username" maxlength="80" required value="{{ compte.username if compte else '' }}"></label>
-      {% if not compte %}
-        <label class="champ">{{ tr("Rôle") }}
-          <select name="role">
-            <option value="user">{{ tr("Élève") }}</option>
-            <option value="moderator">{{ tr("Modérateur") }}</option>
-            {% if proprietaire %}<option value="admin">{{ tr("Administrateur") }}</option>{% endif %}
-          </select>
+      <div class="formulaire-champs">
+        <label class="champ">{{ tr("Prénom") }}
+          <input name="name" maxlength="100" required value="{{ compte.name if compte else '' }}">
         </label>
-      {% endif %}
-      <label class="champ">{{ tr("Mot de passe provisoire") }}
-        <input type="password" name="password" minlength="10" maxlength="200" autocomplete="new-password" {% if not compte %}required{% endif %}>
-      </label>
-      {% if compte %}<p>{{ tr("Laisse le mot de passe vide pour conserver le mot de passe actuel.") }}</p>{% endif %}
-      <button class="bouton" type="submit">{{ tr("Enregistrer") }}</button>
-      <p class="statut" role="status"></p>
+        <label class="champ">{{ tr("Nom") }}
+          <input name="surname" maxlength="100" required value="{{ compte.surname if compte else '' }}">
+        </label>
+        <label class="champ{% if compte %} champ-large{% endif %}">{{ tr("Identifiant") }}
+          <input name="username" maxlength="80" spellcheck="false" autocapitalize="off" required value="{{ compte.username if compte else '' }}">
+        </label>
+        {% if not compte %}
+          <label class="champ">{{ tr("Rôle") }}
+            <select name="role">
+              <option value="user">{{ tr("Élève") }}</option>
+              <option value="moderator">{{ tr("Modérateur") }}</option>
+              {% if proprietaire %}<option value="admin">{{ tr("Administrateur") }}</option>{% endif %}
+            </select>
+          </label>
+        {% endif %}
+        <div class="champ champ-large">
+          <label for="compte-password">{{ tr("Mot de passe provisoire") }}</label>
+          <input id="compte-password" type="password" name="password" minlength="10" maxlength="200" autocomplete="new-password" aria-describedby="aide-mot-de-passe" {% if not compte %}required{% endif %}>
+          <div class="aide-champ" id="aide-mot-de-passe">
+            {{ tr("Laisse le mot de passe vide pour conserver le mot de passe actuel.") if compte else tr("Choisis un mot de passe provisoire de 10 à 200 caractères, différent de l’identifiant.") }}
+          </div>
+        </div>
+      </div>
+      <div class="formulaire-actions">
+        <p class="statut" role="status"></p>
+        <button class="bouton" type="submit">{{ tr("Enregistrer") }}</button>
+      </div>
     </form>
   </section>
 {% endblock %}

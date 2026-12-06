@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titre %}{{ tr("Connexion") }} — {{ tr("Fiches de révision") }}{% endblock %}
 {% block contenu %}
-  <section class="panneau etroit">
+  <section class="panneau etroit panneau-formulaire">
     <h1>{{ tr("Connexion") }}</h1>
     {% if site_suspendu %}
       <p class="statut erreur">{{ tr("Le site est suspendu. Seul le propriétaire peut se connecter pour le réactiver.") }}</p>
