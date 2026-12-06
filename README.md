@@ -65,6 +65,8 @@ Ouvre **Administration → Comptes → Créer un compte** pour saisir le nom, le
 
 Les administrateurs gèrent les élèves et les modérateurs. Le propriétaire gère également les administrateurs. Chaque compte peut changer son propre mot de passe depuis son menu.
 
+Dans le tableau des comptes, ouvre **Changer le rôle**, choisis le nouveau rôle, puis clique sur **Enregistrer**. Sur les navigateurs compatibles, la liste reprend les couleurs du thème et met en évidence le rôle sélectionné. Le sélecteur reste utilisable au clavier et conserve l’affichage natif sur les autres navigateurs.
+
 ## Signalements
 
 **Signaler un problème** est accessible aux comptes connectés. Le formulaire demande un titre, un texte et une priorité de 1 à 5. Il accepte une capture facultative PNG, JPEG ou WebP de 5 Mo maximum. Les signalements et leurs images sont stockés en SQLite. Le propriétaire les consulte depuis **Signalements** dans son menu.

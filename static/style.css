@@ -560,8 +560,75 @@ table.comptes {
   padding: 0.55rem;
 }
 
-.form-role-compte select { min-width: 8rem; min-height: 2.25rem; width: auto; font-size: 0.85rem; padding: 0.35rem; }
+.form-role-compte select {
+  width: auto;
+  min-width: min(9rem, 100%);
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.65rem;
+  border-color: var(--trait);
+  background: var(--carte);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.form-role-compte select:hover { border-color: var(--foret); }
 .form-role-compte .bouton { width: auto; }
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .form-role-compte select,
+  .form-role-compte select::picker(select) { appearance: base-select; }
+
+  .form-role-compte select { gap: 0.7rem; align-items: center; }
+
+  .form-role-compte select::picker-icon {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-inline-start: auto;
+    border: solid var(--foret-fonce);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-0.1rem) rotate(45deg);
+  }
+
+  .form-role-compte select:open {
+    border-color: var(--foret);
+    background: var(--accent-doux);
+  }
+
+  .form-role-compte select:open::picker-icon { transform: translateY(0.1rem) rotate(225deg); }
+
+  .form-role-compte select::picker(select) {
+    margin-block: 0.35rem;
+    padding: 0.28rem;
+    border: 1px solid var(--trait);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--encre);
+    box-shadow: var(--ombre);
+  }
+
+  .form-role-compte option {
+    gap: 0.55rem;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.45rem;
+  }
+
+  .form-role-compte option:checked {
+    background: var(--accent-doux);
+    color: var(--foret-fonce);
+    font-weight: 650;
+  }
+
+  .form-role-compte option:hover,
+  .form-role-compte option:focus-visible { background: var(--survol); }
+
+  .form-role-compte option:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
 
 .pied {
   text-align: center;
